@@ -107,8 +107,10 @@ def make_preview(archive,destination):
                     player.setAudioAttributes(android.media.AudioAttributes.Builder()
                         .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
                         .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    var prepared = false
                     player.setOnPreparedListener {
                         if (cloudPlayer !== player || !voiceEnabled || !voiceSession.accepts(ticket)) return@setOnPreparedListener
+                        prepared = true
                         status.text = "Отвечаю"
                         voiceDiagnostic("Звучит Shimmer · 1,25×")
                         player.start()
@@ -134,13 +136,13 @@ def make_preview(archive,destination):
                     player.prepareAsync()
                     handler.postDelayed({
                         if (cloudPlayer === player && voiceSession.accepts(ticket) &&
-                            cloudAudioGeneration == audioGeneration) {
+                            cloudAudioGeneration == audioGeneration && !prepared) {
                             stopCloudVoice()
                             status.text = "Озвучка превысила время ожидания"
                             voiceDiagnostic("Тайм-аут Shimmer; возвращаюсь к разговору")
                             retryVoice()
                         }
-                    }, 120000)
+                    }, 15000)
 
                 } catch (_: Exception) {
                     stopCloudVoice()
