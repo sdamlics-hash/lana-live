@@ -113,7 +113,13 @@ def make_preview(archive,destination):
                         prepared = true
                         status.text = "Отвечаю"
                         voiceDiagnostic("Звучит Shimmer · 1,25×")
-                        player.start()
+                        try {
+                            player.start()
+                        } catch (_: Exception) {
+                            stopCloudVoice()
+                            voiceDiagnostic("Ошибка запуска Shimmer")
+                            retryVoice()
+                        }
                     }
                     player.setOnCompletionListener {
                         if (cloudPlayer !== player || !voiceSession.accepts(ticket)) return@setOnCompletionListener
