@@ -132,6 +132,16 @@ def make_preview(archive,destination):
                     }
                     player.setDataSource(file.absolutePath)
                     player.prepareAsync()
+                    handler.postDelayed({
+                        if (cloudPlayer === player && voiceSession.accepts(ticket) &&
+                            cloudAudioGeneration == audioGeneration) {
+                            stopCloudVoice()
+                            status.text = "Озвучка превысила время ожидания"
+                            voiceDiagnostic("Тайм-аут Shimmer; возвращаюсь к разговору")
+                            retryVoice()
+                        }
+                    }, 120000)
+
                 } catch (_: Exception) {
                     stopCloudVoice()
                     status.text = "Не удалось воспроизвести ответ"
