@@ -32,15 +32,25 @@ jobs:
           s = Path('android_team/src/LanaPresenceView.kt').read_text()
           assert 'drawMark(canvas, frame.right' not in s
           assert 'drawAndroid(canvas,frame)' in s
-          assert 'BitmapFactory.decodeResource' not in s
-          assert 'canvas.drawRoundRect(173f,124f,227f,130f' in s
+          # The approved 1048 portrait replaced the old vector face.
+          # Require exact artwork, real drawing and state-driven animation.
+          import hashlib
+          asset = Path('android_team/assets/lana_approved_1047.jpg')
+          assert hashlib.sha256(asset.read_bytes()).hexdigest() == 'd49b2e74abd37ca42869592910e0d9164d9ab14d0d8065b3976d39df3cac552e'
+          assert 'BitmapFactory.decodeResource(resources, R.drawable.lana_approved_1047)' in s
+          assert 'canvas.drawBitmap(image, null, frame, portraitPaint)' in s
+          assert 'isAttachedToWindow && isShown && animated' in s
+          assert 'animator.cancel()' in s
+          assert 'drawMark(canvas,' not in s
           for state in ('Слушаю', 'Думаю', 'Отвечаю'):
               assert state in s
-          assert 'drawVoiceActivity(canvas,' in s
+          assert 'drawVoiceActivity(canvas,width/2f,feedbackY,' in s
           print('Portrait badge removal and state animation checks passed')
           PY
       - name: Generate Android candidate
         run: python android_speech/patch_v44.py LANA_V3_3_ANDROID_APP_SOURCE.zip /tmp/lana-presence-check
+      - name: Verify generated portrait bytes
+        run: cmp android_team/assets/lana_approved_1047.jpg /tmp/lana-presence-check/app/src/main/res/drawable-nodpi/lana_approved_1047.jpg
       - name: Compile and run Android unit tests (unsigned; no release)
         working-directory: /tmp/lana-presence-check
         run: gradle --no-daemon testDebugUnitTest assembleDebug

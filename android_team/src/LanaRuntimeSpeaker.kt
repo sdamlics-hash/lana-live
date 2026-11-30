@@ -14,7 +14,7 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 /** Service-owned output. No Activity context, raw key logging, audio reuse, or automatic paid retries. */
-internal class LanaRuntimeSpeaker(private val context: Context) : LanaConversationRuntime.Speaker {
+internal class LanaRuntimeSpeaker(private val context: Context, private val diagnostic: (String) -> Unit = {}) : LanaConversationRuntime.Speaker {
     private val main = Handler(Looper.getMainLooper())
     private val worker = ThreadPoolExecutor(1,1,30,TimeUnit.SECONDS,ArrayBlockingQueue(2),{ task -> Thread(task,"LanaVoiceOutput").apply { isDaemon = true } })
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
@@ -34,6 +34,7 @@ internal class LanaRuntimeSpeaker(private val context: Context) : LanaConversati
     private var player: MediaPlayer? = null
     private var clip: File? = null
     private var future: java.util.concurrent.Future<*>? = null
+    private var networkCancellation: LanaHttpCancellation? = null
     private var tts: TextToSpeech? = null
     private var ready: Boolean? = null
     private var waiting: (() -> Unit)? = null
@@ -53,7 +54,13 @@ internal class LanaRuntimeSpeaker(private val context: Context) : LanaConversati
         })
     }
     private fun releaseOutput() {
+        networkCancellation?.cancel { connection ->
+            // Android disconnect may block; STOP must stay responsive.
+            Thread({ runCatching { connection.disconnect() } },"LanaSpeechCancel").apply { isDaemon = true }.start()
+        }
+        networkCancellation = null
         future?.cancel(true); future = null
+        worker.purge()
         waiting = null; utterance = null
         runCatching { player?.release() }; player = null
         clip?.delete(); clip = null
@@ -98,10 +105,17 @@ internal class LanaRuntimeSpeaker(private val context: Context) : LanaConversati
     }
     private fun cloud(id: Long, text: String, voice: LanaRuntimeVoice) {
         if (voice.address.isBlank() || voice.token.length < 32) { finish("Голос не подключён. Ответ доступен текстом."); return }
+        val queuedAt = android.os.SystemClock.elapsedRealtime()
+        val cancellation = LanaHttpCancellation()
+        networkCancellation = cancellation
         future = try { worker.submit {
-            val result = runCatching { LanaSpeechClient.audio(voice.address,voice.token,text) }
+            val startedAt = android.os.SystemClock.elapsedRealtime()
+            val result = runCatching { LanaSpeechClient.audio(voice.address,voice.token,text,cancellation=cancellation) }
+            val receivedAt = android.os.SystemClock.elapsedRealtime()
             main.post {
                 if (generation != id || done == null) return@post
+                networkCancellation = null
+                runCatching { diagnostic(LanaSpeechTiming(queuedAt,startedAt,receivedAt,result.isSuccess).report()) }
                 val bytes = result.getOrNull()
                 if (bytes == null) { finish("Голосовой ответ не получен. Ответ доступен текстом; автоматического повтора нет."); return@post }
                 try {
@@ -114,7 +128,12 @@ internal class LanaRuntimeSpeaker(private val context: Context) : LanaConversati
                             try {
                                 prepared = true
                                 if (!acquireFocus()) finish("Звук занят другим приложением. Ответ доступен текстом.")
-                                else { audio.start(); onStarted?.invoke() }
+                                else {
+                                    audio.start()
+                                    val playbackAt = android.os.SystemClock.elapsedRealtime()
+                                    runCatching { diagnostic(LanaSpeechTiming(queuedAt,startedAt,receivedAt,true).report(playbackAt)) }
+                                    onStarted?.invoke()
+                                }
                             } catch (_: Exception) { finish("Не удалось запустить проигрыватель. Ответ доступен текстом.") }
                         }
                     }
