@@ -40,6 +40,62 @@ class LanaConversationRuntimeTest {
         assertEquals(LanaConversationRuntime.Phase.ERROR,runtime.snapshot.phase)
     }
 
+
+    private class SpeechConnection(
+        val headerHook: () -> Unit = {},
+        val readHook: () -> Unit = {}
+    ) : javax.net.ssl.HttpsURLConnection(java.net.URL("https://example.invalid")) {
+        var connects = 0; var closes = 0; var bodyReads = 0
+        override fun connect() { connects++ }
+        override fun disconnect() { closes++ }
+        override fun usingProxy() = false
+        override fun getCipherSuite() = "test"
+        override fun getLocalCertificates(): Array<java.security.cert.Certificate>? = null
+        override fun getServerCertificates(): Array<java.security.cert.Certificate> = emptyArray()
+        override fun getOutputStream() = java.io.ByteArrayOutputStream()
+        override fun getResponseCode(): Int { headerHook(); return 200 }
+        override fun getContentType() = "audio/mpeg"
+        override fun getInputStream(): java.io.InputStream {
+            bodyReads++
+            return object : java.io.ByteArrayInputStream(byteArrayOf(1,2,3)) {
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    readHook()
+                    return super.read(b,off,len)
+                }
+                override fun read(b: ByteArray): Int = read(b,0,b.size)
+            }
+        }
+    }
+    private fun speech(cancel: LanaHttpCancellation, factory: (java.net.URL) -> javax.net.ssl.HttpsURLConnection) =
+        LanaSpeechClient.audio("https://example.invalid","x".repeat(32),"Привет",factory,cancel)
+    @Test fun stoppedSpeechBeforeDispatchDoesNotOpenConnection() {
+        val cancel = LanaHttpCancellation(); cancel.cancel(); var opens = 0
+        try { speech(cancel) { opens++; SpeechConnection() }; fail() }
+        catch (_: java.io.InterruptedIOException) {}
+        assertEquals(0,opens)
+    }
+    @Test fun stoppedSpeechDuringHeadersDoesNotReadAudio() {
+        val cancel = LanaHttpCancellation()
+        val conn = SpeechConnection(headerHook = { cancel.cancel() })
+        try { speech(cancel) { conn }; fail() }
+        catch (_: java.io.InterruptedIOException) {}
+        assertEquals(1,conn.connects); assertEquals(0,conn.bodyReads); assertTrue(conn.closes >= 1)
+    }
+    @Test fun stoppedSpeechDuringReadCannotReturnStaleAudio() {
+        val cancel = LanaHttpCancellation()
+        val conn = SpeechConnection(readHook = { cancel.cancel() })
+        try { speech(cancel) { conn }; fail() }
+        catch (_: java.io.InterruptedIOException) {}
+        assertEquals(1,conn.bodyReads); assertTrue(conn.closes >= 1)
+    }
+    @Test fun nextSpeechUsesIndependentConnectionAfterStop() {
+        val stopped = LanaHttpCancellation(); stopped.cancel()
+        val fresh = LanaHttpCancellation(); val conn = SpeechConnection()
+        assertArrayEquals(byteArrayOf(1,2,3),speech(fresh) { conn })
+        assertEquals(1,conn.connects); assertEquals(1,conn.closes)
+        fresh.cancel(); assertEquals(1,conn.closes)
+    }
+
     private class Transport : LanaConversationRuntime.Transport {
         val callbacks = mutableListOf<(String?,String?)->Unit>(); var cancellations = 0
         override fun ask(request: LanaRuntimeRequest, complete: (String?,String?)->Unit): LanaConversationRuntime.Cancel {

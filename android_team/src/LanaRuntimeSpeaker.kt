@@ -34,6 +34,7 @@ internal class LanaRuntimeSpeaker(private val context: Context) : LanaConversati
     private var player: MediaPlayer? = null
     private var clip: File? = null
     private var future: java.util.concurrent.Future<*>? = null
+    private var networkCancellation: LanaHttpCancellation? = null
     private var tts: TextToSpeech? = null
     private var ready: Boolean? = null
     private var waiting: (() -> Unit)? = null
@@ -53,7 +54,13 @@ internal class LanaRuntimeSpeaker(private val context: Context) : LanaConversati
         })
     }
     private fun releaseOutput() {
+        networkCancellation?.cancel { connection ->
+            // Android disconnect may block; STOP must stay responsive.
+            Thread({ runCatching { connection.disconnect() } },"LanaSpeechCancel").apply { isDaemon = true }.start()
+        }
+        networkCancellation = null
         future?.cancel(true); future = null
+        worker.purge()
         waiting = null; utterance = null
         runCatching { player?.release() }; player = null
         clip?.delete(); clip = null
@@ -98,10 +105,13 @@ internal class LanaRuntimeSpeaker(private val context: Context) : LanaConversati
     }
     private fun cloud(id: Long, text: String, voice: LanaRuntimeVoice) {
         if (voice.address.isBlank() || voice.token.length < 32) { finish("Голос не подключён. Ответ доступен текстом."); return }
+        val cancellation = LanaHttpCancellation()
+        networkCancellation = cancellation
         future = try { worker.submit {
-            val result = runCatching { LanaSpeechClient.audio(voice.address,voice.token,text) }
+            val result = runCatching { LanaSpeechClient.audio(voice.address,voice.token,text,cancellation=cancellation) }
             main.post {
                 if (generation != id || done == null) return@post
+                networkCancellation = null
                 val bytes = result.getOrNull()
                 if (bytes == null) { finish("Голосовой ответ не получен. Ответ доступен текстом; автоматического повтора нет."); return@post }
                 try {
