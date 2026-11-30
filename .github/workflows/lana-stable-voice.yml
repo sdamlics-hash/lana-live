@@ -18,7 +18,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/build/lana-stable-first-signing'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -175,6 +175,30 @@ jobs:
           assert manifest['sha256'] == hashlib.sha256(apk.read_bytes()).hexdigest()
           PYBASE
           python android_release/check_apk_pair.py /tmp/lana-baseline/LANA-STABLE-VOICE.apk /tmp/lana-delivery/LANA-STABLE-VOICE.apk --expected-package ai.dreibus.lanalive.stablevoice --require-compatible --output /tmp/lana-delivery/update-compatibility.json
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Require actual signed in-place upgrade before publishing
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: python .github/scripts/lana-stable-update-smoke.py
+      - name: Save migration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LANA-STABLE-UPDATE-EVIDENCE
+          path: |
+            /tmp/lana-delivery/update-compatibility.json
+            /tmp/lana-delivery/emulator-migration.json
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: LANA-STABLE-VOICE-APK

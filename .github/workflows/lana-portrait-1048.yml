@@ -59,7 +59,9 @@ jobs:
           print("Approved original portrait verified:",dims,digest)
           PY
       - name: Verify release compatibility guard without signing keys
-        run: python -m unittest discover -s android_release/tests -p test_apk_check.py -v
+        run: |
+          python -m unittest discover -s android_release/tests -p test_apk_check.py -v
+          python -m py_compile .github/scripts/lana-stable-update-smoke.py
       - name: Generate candidate (no signing or release)
         run: python android_speech/patch_v44.py LANA_V3_3_ANDROID_APP_SOURCE.zip /tmp/lana-1048-check
       - name: Verify Android drawable is exact reviewed source
