@@ -96,6 +96,42 @@ class LanaConversationRuntimeTest {
         fresh.cancel(); assertEquals(1,conn.closes)
     }
 
+    @Test fun twentyFiveTurnsRecoverFromNetworkAndSpeechFailureWithoutDuplicatePaidRequests() {
+        val t = Transport(); val s = Speaker(); var commits = 0
+        val r = LanaConversationRuntime(t,s,{ _,_ -> commits++; true })
+        var expectedCommits = 0; var expectedSpeech = 0
+        repeat(25) { index ->
+            val ticket = (index+1).toLong()
+            r.ask(request(),voice(),ticket)
+            val reply = t.callbacks.last()
+            if (index % 5 == 1) {
+                reply(null,"network failure")
+                reply("stale",null)
+                assertEquals(LanaConversationRuntime.Phase.ERROR,r.snapshot.phase)
+                assertTrue(r.snapshot.answer.isBlank())
+            } else {
+                val answer = "answer $ticket"
+                reply(answer,null); expectedCommits++; expectedSpeech++
+                val complete = s.complete!!
+                s.started!!()
+                if (index % 5 == 3) {
+                    complete("audio failed")
+                    assertEquals(LanaConversationRuntime.Phase.ERROR,r.snapshot.phase)
+                } else {
+                    complete(null)
+                    assertEquals(LanaConversationRuntime.Phase.READY,r.snapshot.phase)
+                }
+                complete("late callback")
+                assertEquals(answer,r.snapshot.answer)
+            }
+            assertEquals(index+1,t.callbacks.size)
+            assertEquals(expectedCommits,commits)
+            assertEquals(expectedSpeech,s.calls)
+            assertEquals(ticket,r.snapshot.clientTicket)
+        }
+        assertEquals(20,commits)
+        assertEquals(20,s.calls)
+    }
     private class Transport : LanaConversationRuntime.Transport {
         val callbacks = mutableListOf<(String?,String?)->Unit>(); var cancellations = 0
         override fun ask(request: LanaRuntimeRequest, complete: (String?,String?)->Unit): LanaConversationRuntime.Cancel {

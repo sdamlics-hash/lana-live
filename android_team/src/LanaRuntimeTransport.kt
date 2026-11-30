@@ -64,6 +64,7 @@ internal class LanaRuntimeTransport(private val context: Context, private val di
                 Thread({ runCatching { connection.disconnect() } },"LanaHttpCancel").apply { isDaemon = true }.start()
             }
             future.cancel(true)
+            worker.purge()
         }
     }
     /** Local-only memory lookup. Never sends a model request or changes saved dialogue. */
