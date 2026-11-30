@@ -29,3 +29,11 @@ class SigningTests(unittest.TestCase):
     def test_observed_new_sdk_scheme_label_is_supported_without_source_stamp(self):
         text='Verifies\nV2 Signer: certificate SHA-256 digest: '+'b'*64+'\nSource Stamp certificate SHA-256 digest: '+'c'*64+'\n'
         self.assertEqual(m.parse_verified_signers(text),['b'*64])
+
+    def test_stable_release_uses_explicit_installed_package(self):
+        stable='ai.dreibus.lanalive.stablevoice'
+        baseline=self.item(code=1048,package=stable)
+        self.assertTrue(m.compare(baseline,self.item(code=1049,package=stable),stable)['release_precheck_passed'])
+        for bad in (self.item(code=1048,package=stable),self.item('b',1049,stable),self.item(code=1049)):
+            self.assertFalse(m.compare(baseline,bad,stable)['release_precheck_passed'])
+        self.assertFalse(m.compare(baseline,self.item(code=1049,package=stable),stable)['samsung_install_ready'])

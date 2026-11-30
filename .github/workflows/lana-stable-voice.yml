@@ -16,6 +16,7 @@ permissions:
   actions: read
 jobs:
   build:
+    if: github.ref == 'refs/heads/build/lana-stable-first-signing'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -35,7 +36,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           SIGNING_PASSWORD: ${{ secrets.LANA_SIGNING_PASSWORD }}
-          INITIALIZE_SIGNING: ${{ github.event_name == 'push' && github.ref == 'refs/heads/build/lana-stable-first-signing' && 'true' || inputs.initialize_signing }}
+          INITIALIZE_SIGNING: ${{ inputs.initialize_signing || false }}
         run: |
           python - <<'PY'
           import json, os, urllib.request, zipfile, io, pathlib, subprocess
@@ -152,6 +153,28 @@ jobs:
           PY
           mkdir -p /tmp/lana-delivery
           cp "$APK" /tmp/lana-delivery/LANA-STABLE-VOICE.apk
+      - name: Gate signed update against published stable APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s android_release/tests -v
+          BASE_TAG="$(gh release view --json tagName --jq .tagName)"
+          [[ "$BASE_TAG" =~ ^lana-stable-[0-9]+$ ]]
+          mkdir -p /tmp/lana-baseline
+          gh release download "$BASE_TAG" --pattern LANA-STABLE-VOICE.apk --pattern lana-update.json --dir /tmp/lana-baseline
+          python - <<'PYBASE'
+          import hashlib, json
+          from pathlib import Path
+          root = Path('/tmp/lana-baseline')
+          apk = root/'LANA-STABLE-VOICE.apk'
+          manifest = json.loads((root/'lana-update.json').read_text())
+          assert manifest['package'] == 'ai.dreibus.lanalive.stablevoice'
+          assert manifest['versionCode'] >= 1048
+          assert manifest['size'] == apk.stat().st_size
+          assert manifest['sha256'] == hashlib.sha256(apk.read_bytes()).hexdigest()
+          PYBASE
+          python android_release/check_apk_pair.py /tmp/lana-baseline/LANA-STABLE-VOICE.apk /tmp/lana-delivery/LANA-STABLE-VOICE.apk --expected-package ai.dreibus.lanalive.stablevoice --require-compatible --output /tmp/lana-delivery/update-compatibility.json
       - uses: actions/upload-artifact@v4
         with:
           name: LANA-STABLE-VOICE-APK
@@ -177,7 +200,8 @@ jobs:
           PYUPDATE
           UPDATE_TAG="lana-stable-$((1000 + GITHUB_RUN_NUMBER))"
           if gh release view "$UPDATE_TAG" >/dev/null 2>&1; then
-            gh release upload "$UPDATE_TAG" /tmp/lana-delivery/LANA-STABLE-VOICE.apk /tmp/lana-delivery/lana-update.json --clobber
+            echo "Refusing to overwrite an existing signed release" >&2
+            exit 1
           else
             gh release create "$UPDATE_TAG" /tmp/lana-delivery/LANA-STABLE-VOICE.apk /tmp/lana-delivery/lana-update.json --target "$GITHUB_SHA" --title "Лана — стабильная $((1000 + GITHUB_RUN_NUMBER))" --notes "Подписанное обновление той же Ланы. Устанавливается поверх текущего приложения. Системное подтверждение установки Android остаётся обязательным." --latest
           fi
