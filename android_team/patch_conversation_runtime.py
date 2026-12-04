@@ -20,9 +20,11 @@ def install(out: Path, root: Path):
     a = s.index('        val address = findViewById<EditText>(R.id.coreServerUrl).text.toString().trim()',s.index('        val modelQuestion = try { LanaDialoguePrompt.build(question) }'))
     b = s.index('\n    private fun voiceDiagnostic',a)
     s = s[:a]+'''        val address = findViewById<EditText>(R.id.coreServerUrl).text.toString().trim()
-        val token = voiceSessionToken
-        if (token.isNullOrBlank() || address.isBlank() || voiceSessionTokenAddress != address) {
-            speakFromLana("Сначала подключи мой сервер через кнопку проверки связи."); return
+        val token = voiceSessionToken.orEmpty()
+        LanaSessionConnection.setupHint(address, token, voiceSessionTokenAddress)?.let { hint ->
+            voiceDiagnostic(hint)
+            speakFromLana(hint)
+            return
         }
         val request = LanaRuntimeRequest(address,token,voiceConversationId,question,modelQuestion,
             findViewById<android.widget.CheckBox>(R.id.legacyServerMode).isChecked,LanaWorkspace.contextNotes(this))

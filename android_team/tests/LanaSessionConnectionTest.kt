@@ -9,4 +9,13 @@ class LanaSessionConnectionTest {
             assertEquals("",LanaSessionConnection.resolve(url,"","https://same" to "saved").second)
         assertEquals("",LanaSessionConnection.resolve("https://same","",null).second)
     }
+
+    @Test fun connectionHintDistinguishesMissingAndChangedSettings() {
+        val endpoint = "https://lana.example"
+        assertTrue(LanaSessionConnection.setupHint("", null).orEmpty().contains("адрес сервера"))
+        assertTrue(LanaSessionConnection.setupHint(endpoint, "").orEmpty().contains("ключ сервера"))
+        assertTrue(LanaSessionConnection.setupHint(endpoint, "secret", null).orEmpty().contains("изменился"))
+        assertTrue(LanaSessionConnection.setupHint(endpoint, "secret", "https://other.example").orEmpty().contains("изменился"))
+        assertNull(LanaSessionConnection.setupHint(endpoint, "secret", " $endpoint "))
+    }
 }

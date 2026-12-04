@@ -170,8 +170,9 @@ class LanaVoiceKeepAliveService : Service() {
                 } catch (_: Exception) {
                     say("Не удалось подготовить уточнение. Проверь журнал команды; ничего не отправлено."); return
                 }
-                if (config.address.isBlank() || config.token.isBlank()) {
-                    say("Сначала подключи мой сервер на экране проверки связи."); return
+                LanaSessionConnection.setupHint(config.address, config.token)?.let { hint ->
+                    say(hint)
+                    return
                 }
                 if (task != null) {
                     try {
