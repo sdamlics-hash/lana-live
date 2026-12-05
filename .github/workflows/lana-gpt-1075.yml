@@ -3,7 +3,7 @@ on:
   push:
     branches: ['work/lana-dialogue-1077']
 permissions:
-  contents: read
+  contents: write
   actions: read
 concurrency:
   group: lana-stable-signing
@@ -156,3 +156,18 @@ jobs:
           path: /tmp/lana-delivery/
           if-no-files-found: error
           retention-days: 14
+      - name: Publish verified stable update
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd /tmp/lana-delivery
+          cp LANA-GPT-1077.apk LANA-STABLE-VOICE.apk
+          python - <<'PY'
+          import hashlib,json,pathlib
+          p=pathlib.Path('LANA-STABLE-VOICE.apk')
+          pathlib.Path('lana-update.json').write_text(json.dumps(dict(schema=1,package='ai.dreibus.lanalive.stablevoice',versionCode=1077,apkUrl='https://github.com/sdamlics-hash/lana-live/releases/download/lana-stable-1077/LANA-STABLE-VOICE.apk',sha256=hashlib.sha256(p.read_bytes()).hexdigest(),size=p.stat().st_size)))
+          PY
+          gh release create lana-stable-1077 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "LANA 1077" --notes "Signed candidate; automated tests and emulator upgrade passed." LANA-STABLE-VOICE.apk lana-update.json
+          gh release edit lana-stable-1077 --repo "$GITHUB_REPOSITORY" --draft=false --latest
