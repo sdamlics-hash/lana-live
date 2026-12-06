@@ -47,7 +47,20 @@ internal class LanaRuntimeSpeaker(private val context: Context) : LanaConversati
             try { pending?.invoke() } catch (_: Exception) { finish("Системный голос не запустился. Ответ доступен текстом.") }
         }
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String?) { main.post { if (id != null && id == utterance) onStarted?.invoke() } }
+            override fun onStart(id: String?) {
+                main.post {
+                    if (id != null && id == utterance) {
+                        val callback = onStarted
+                        onStarted = null
+                        callback?.invoke()
+                    }
+                }
+            }
+            override fun onStop(id: String?, interrupted: Boolean) {
+                main.post {
+                    if (id != null && id == utterance) finish("Android прервал озвучку. Ответ доступен текстом.")
+                }
+            }
             override fun onDone(id: String?) { main.post { if (id != null && id == utterance) finish(null) } }
             override fun onError(id: String?) { main.post { if (id != null && id == utterance) finish("Ошибка системной озвучки. Ответ доступен текстом.") } }
         })
@@ -89,7 +102,15 @@ internal class LanaRuntimeSpeaker(private val context: Context) : LanaConversati
             engine.setSpeechRate(voice.rate.coerceIn(0.6f,1.4f)); engine.setPitch(1f)
             if (!acquireFocus()) { finish("Звук занят другим приложением. Ответ доступен текстом."); return }
             val key = "lana_runtime_$id"; utterance = key
-            if (engine.speak(text,TextToSpeech.QUEUE_FLUSH,null,key) != TextToSpeech.SUCCESS) finish("Системный голос не запустился. Ответ доступен текстом.")
+            if (engine.speak(text,TextToSpeech.QUEUE_FLUSH,null,key) != TextToSpeech.SUCCESS) {
+                finish("Системный голос не запустился. Ответ доступен текстом.")
+                return
+            }
+            main.postDelayed({
+                if (utterance == key && onStarted != null) {
+                    finish("Системный голос не начал говорить вовремя. Ответ доступен текстом.")
+                }
+            }, 8_000L)
         }
         if (ready == null) {
             waiting = { runVoice() }

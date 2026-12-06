@@ -1,7 +1,7 @@
-name: LANA 1081 Button Update Candidate
+name: LANA 1083 Button Update Candidate
 on:
   push:
-    branches: ['work/lana-offline-main-loop']
+    branches: ['work/lana-loop-m']
 permissions:
   contents: read
   actions: read
@@ -29,10 +29,10 @@ jobs:
       - name: Generate offline and rollback candidates
         run: |
           python android_recovery/prepare_recovery.py /tmp/lana-install
-          git worktree add --detach /tmp/lana-baseline 447a5f0ffcc6c64f6837d1d52f9ce540e4891e32
+          git worktree add --detach /tmp/lana-baseline e868e15b543da865fcc33d6d962fe978eec5cbbe
           (cd /tmp/lana-baseline && python android_recovery/prepare_recovery.py /tmp/lana-rollback)
-          python android_delivery/prepare_identity.py /tmp/lana-install 1081
-          python android_delivery/prepare_identity.py /tmp/lana-rollback 1082
+          python android_delivery/prepare_identity.py /tmp/lana-install 1083
+          python android_delivery/prepare_identity.py /tmp/lana-rollback 1084
       - name: Resolve Maven Central dependencies through Google mirror
         run: |
           python - <<'PYMAVEN'
@@ -115,7 +115,7 @@ jobs:
           echo '7550f583a06f10cd045a9bd6e321b55c8fe47ecd0b3f38de8039a2669b6ae720  /tmp/lana-1048.apk' | sha256sum -c -
           "$TOOLS/apksigner" verify --print-certs /tmp/lana-1048.apk > /tmp/lana-old-cert.txt
           mkdir -p /tmp/lana-delivery
-          for item in 'install:1081:LANA-OFFLINE-1081-TEST.apk' 'rollback:1082:LANA-ROLLBACK-1082.apk'; do
+          for item in 'install:1083:LANA-OFFLINE-1083-TEST.apk' 'rollback:1084:LANA-ROLLBACK-1084.apk'; do
             IFS=: read -r dir version filename <<< "$item"
             apk="/tmp/lana-$dir/app/build/outputs/apk/debug/app-debug.apk"
             "$TOOLS/aapt" dump badging "$apk" | grep -F "package: name='ai.dreibus.lanalive.stablevoice' versionCode='$version'"
@@ -145,15 +145,15 @@ jobs:
             curl -fsSL --retry 2 https://github.com/sdamlics-hash/lana-live/releases/download/lana-offline-1071/LANA-OFFLINE.apk -o /tmp/lana-1071.apk
             echo '7ded577a95004171a65a9ceaa0a89572203e1495715835ca122cfad089bd2d2a  /tmp/lana-1071.apk' | sha256sum -c -
             adb install /tmp/lana-1071.apk
-            adb install -r /tmp/lana-delivery/LANA-OFFLINE-1081-TEST.apk
-            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1081 '
+            adb install -r /tmp/lana-delivery/LANA-OFFLINE-1083-TEST.apk
+            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1083 '
             adb shell am start -W -n ai.dreibus.lanalive.stablevoice/ai.dreibus.lanalive.MainActivity | grep -F 'Status: ok'
-            adb install -r /tmp/lana-delivery/LANA-ROLLBACK-1082.apk
-            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1082 '
+            adb install -r /tmp/lana-delivery/LANA-ROLLBACK-1084.apk
+            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1084 '
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: LANA-1081-OFFLINE-TEST-AND-ROLLBACK
+          name: LANA-1083-OFFLINE-TEST-AND-ROLLBACK
           path: /tmp/lana-delivery/
           if-no-files-found: error
           retention-days: 14
