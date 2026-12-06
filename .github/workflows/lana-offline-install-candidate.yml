@@ -1,7 +1,7 @@
-name: LANA 1071 Button Update Candidate
+name: LANA 1081 Button Update Candidate
 on:
   push:
-    branches: ['work/lana-dialogue-1071']
+    branches: ['work/lana-offline-main-loop']
 permissions:
   contents: read
   actions: read
@@ -29,10 +29,10 @@ jobs:
       - name: Generate offline and rollback candidates
         run: |
           python android_recovery/prepare_recovery.py /tmp/lana-install
-          git worktree add --detach /tmp/lana-baseline 9e82f69b57a42de52aa8c1d9c805d99b9d93f6fb
+          git worktree add --detach /tmp/lana-baseline 447a5f0ffcc6c64f6837d1d52f9ce540e4891e32
           (cd /tmp/lana-baseline && python android_recovery/prepare_recovery.py /tmp/lana-rollback)
-          python android_delivery/prepare_identity.py /tmp/lana-install 1071
-          python android_delivery/prepare_identity.py /tmp/lana-rollback 1072
+          python android_delivery/prepare_identity.py /tmp/lana-install 1081
+          python android_delivery/prepare_identity.py /tmp/lana-rollback 1082
       - name: Resolve Maven Central dependencies through Google mirror
         run: |
           python - <<'PYMAVEN'
@@ -115,7 +115,7 @@ jobs:
           echo '7550f583a06f10cd045a9bd6e321b55c8fe47ecd0b3f38de8039a2669b6ae720  /tmp/lana-1048.apk' | sha256sum -c -
           "$TOOLS/apksigner" verify --print-certs /tmp/lana-1048.apk > /tmp/lana-old-cert.txt
           mkdir -p /tmp/lana-delivery
-          for item in 'install:1071:LANA-OFFLINE-1071-TEST.apk' 'rollback:1072:LANA-ROLLBACK-1072.apk'; do
+          for item in 'install:1081:LANA-OFFLINE-1081-TEST.apk' 'rollback:1082:LANA-ROLLBACK-1082.apk'; do
             IFS=: read -r dir version filename <<< "$item"
             apk="/tmp/lana-$dir/app/build/outputs/apk/debug/app-debug.apk"
             "$TOOLS/aapt" dump badging "$apk" | grep -F "package: name='ai.dreibus.lanalive.stablevoice' versionCode='$version'"
@@ -129,66 +129,31 @@ jobs:
       - name: Remove local signing key copy
         if: always()
         run: rm -f /tmp/lana-signing/lana-stable.p12
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4a.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            curl -fsSL --retry 2 https://github.com/sdamlics-hash/lana-live/releases/download/lana-offline-1071/LANA-OFFLINE.apk -o /tmp/lana-1071.apk
+            echo '7ded577a95004171a65a9ceaa0a89572203e1495715835ca122cfad089bd2d2a  /tmp/lana-1071.apk' | sha256sum -c -
+            adb install /tmp/lana-1071.apk
+            adb install -r /tmp/lana-delivery/LANA-OFFLINE-1081-TEST.apk
+            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1081 '
+            adb shell am start -W -n ai.dreibus.lanalive.stablevoice/ai.dreibus.lanalive.MainActivity | grep -F 'Status: ok'
+            adb install -r /tmp/lana-delivery/LANA-ROLLBACK-1082.apk
+            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1082 '
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: LANA-1071-OFFLINE-TEST-AND-ROLLBACK
+          name: LANA-1081-OFFLINE-TEST-AND-ROLLBACK
           path: /tmp/lana-delivery/
           if-no-files-found: error
           retention-days: 14
-  publish-update-channel:
-    needs: verify
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: LANA-1071-OFFLINE-TEST-AND-ROLLBACK
-          path: delivery
-      - name: Publish signed LANA to its dedicated offline update channel
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        working-directory: delivery
-        run: |
-          set -euo pipefail
-          sha256sum -c SHA256SUMS.txt
-          cp LANA-OFFLINE-1071-TEST.apk LANA-OFFLINE.apk
-          tag=lana-offline-1071
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" LANA-OFFLINE.apk --target "$GITHUB_SHA" --latest=false --title "LANA 1071" --notes "Локальная модель получает прошлые реплики по ролям, а новый вопрос отдельно. Проверено с Qwen на Android-эмуляторе."
-          fi
-          gh release download "$tag" --pattern LANA-OFFLINE.apk --output downloaded.apk
-          cmp downloaded.apk LANA-OFFLINE.apk
-          python - <<'PYJSON'
-          import hashlib, json
-          from pathlib import Path
-          apk = Path("LANA-OFFLINE.apk")
-          payload = {"schema": 1, "package": "ai.dreibus.lanalive.stablevoice", "versionCode": 1071,
-                     "apkUrl": "https://github.com/sdamlics-hash/lana-live/releases/download/lana-offline-1071/LANA-OFFLINE.apk",
-                     "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(), "size": apk.stat().st_size}
-          Path("lana-update.json").write_text(json.dumps(payload) + "\n")
-          PYJSON
-          channel=lana-offline-channel
-          if ! gh api "repos/$GH_REPO/git/ref/heads/$channel" >/dev/null 2>&1; then
-            gh api "repos/$GH_REPO/git/refs" -f ref="refs/heads/$channel" -f sha="$GITHUB_SHA"
-          fi
-          if gh api "repos/$GH_REPO/contents/lana-update.json?ref=$channel" > previous.json 2>/dev/null; then
-            python - <<'CHECK'
-          import base64, json
-          from pathlib import Path
-          previous = json.loads(base64.b64decode(json.loads(Path("previous.json").read_text())["content"]))
-          current = json.loads(Path("lana-update.json").read_text())
-          assert current["versionCode"] >= previous["versionCode"], "Refusing to downgrade the update channel"
-          if current["versionCode"] == previous["versionCode"]:
-              assert current == previous, "Refusing to replace an existing version with different bytes"
-          CHECK
-            previous_sha="$(jq -r .sha previous.json)"
-            args=(-f "sha=$previous_sha")
-          else
-            args=()
-          fi
-          gh api --method PUT "repos/$GH_REPO/contents/lana-update.json" -f branch="$channel" \
-            -f message="Publish LANA 1071 update metadata" -f content="$(base64 -w0 lana-update.json)" "${args[@]}"

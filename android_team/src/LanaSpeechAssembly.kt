@@ -26,6 +26,14 @@ internal class LanaSpeechAssembly {
     }
     private val segments = mutableListOf<String>()
     private var deadline: Long? = null
+    private var continuationRetried = false
+
+    fun retryContinuation(): Boolean {
+        if (!hasText || !continuing || continuationRetried) return false
+        continuationRetried = true
+        return true
+    }
+
     var continuing = false
         private set
     val hasText get() = segments.isNotEmpty()
@@ -67,11 +75,17 @@ internal class LanaSpeechAssembly {
         else if (folded != null) segments[segments.lastIndex] = folded
         else segments.add(next)
         continuing = false
+        continuationRetried = false
         deadline = now + if (unfinished(folded ?: next)) INCOMPLETE_CONTINUATION_MS else CONTINUATION_MS
         return true
     }
     fun ready(now: Long) = hasText && !continuing && deadline?.let { now >= it } == true
     fun remaining(now: Long) = deadline?.let { (it-now).coerceAtLeast(0L) }
     fun take(): String = segments.joinToString(" ").also { clear() }
-    fun clear() { segments.clear(); deadline = null; continuing = false }
+    fun clear() {
+        segments.clear()
+        deadline = null
+        continuing = false
+        continuationRetried = false
+    }
 }
