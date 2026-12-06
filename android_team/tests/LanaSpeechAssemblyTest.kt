@@ -2,6 +2,25 @@ package ai.dreibus.lanalive
 import org.junit.Assert.*
 import org.junit.Test
 class LanaSpeechAssemblyTest {
+    @Test fun boundedContinuationRetryPreservesFinalPrefix() {
+        repeat(100) {
+            val a = LanaSpeechAssembly()
+            assertFalse(a.retryContinuation())
+            a.segment("Лана расскажи",0)
+            a.speechBegan()
+            assertTrue(a.retryContinuation())
+            assertFalse(a.retryContinuation())
+            assertFalse(a.ready(100000))
+            a.segment("про память",2000)
+            assertTrue(a.ready(3400))
+            assertEquals("Лана расскажи про память",a.take())
+            a.segment("Новый вопрос",4000)
+            a.speechBegan()
+            assertTrue(a.retryContinuation())
+            a.clear()
+            assertFalse(a.retryContinuation())
+        }
+    }
     @Test fun nameAndQuestionAreOneUtterance() {
         val a = LanaSpeechAssembly()
         a.segment("Лана",0)
