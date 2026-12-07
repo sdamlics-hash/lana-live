@@ -684,5 +684,19 @@ class LanaConnectionCipherTest {
     dialogue_style = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(dialogue_style)
     dialogue_style.install(out, ROOT)
+    # Cinematic palette applied after all layout patches, preserving IDs and handlers.
+    layout=out/'app/src/main/res/layout/activity_main.xml'
+    tree=ET.parse(layout)
+    palette={'#342C2A':'#F2E9DA','#796258':'#C4B49B','#F8F1E9':'#101622','#F7F1E9':'#101622','#EFE4D7':'#222C3C','#D4D8D8':'#293446','#D2D6D6':'#293446','#D46A50':'#B47B38','#FFFFFF':'#F2E9DA'}
+    for node in tree.iter():
+        for key in ('background','backgroundTint','textColor','textColorHint'):
+            attr=A+key
+            value=node.get(attr)
+            if value and value.upper() in palette:
+                node.set(attr,palette[value.upper()])
+        if node.tag.endswith('TextView') and not node.get(A+'textColor'):
+            node.set(A+'textColor','#F2E9DA')
+    tree.getroot().set(A+'background','#101622')
+    tree.write(layout,encoding='unicode')
     return out
 if __name__=='__main__':make_preview(Path(sys.argv[1]),Path(sys.argv[2]))
