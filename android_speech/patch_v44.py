@@ -573,7 +573,7 @@ class LanaConnectionCipherTest {
         val presence = LanaPresenceView(this)
         (status.parent as? android.widget.LinearLayout)?.let { parent ->
             parent.addView(presence, parent.indexOfChild(status), android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, (190 * resources.displayMetrics.density).toInt()))
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, (380 * resources.displayMetrics.density).toInt()))
         }
         presence.update(status.text.toString())
         status.addTextChangedListener(object : android.text.TextWatcher {
