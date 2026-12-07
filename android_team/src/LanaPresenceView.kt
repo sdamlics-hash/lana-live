@@ -28,11 +28,11 @@ internal class LanaPresenceView(context: Context) : View(context) {
             value.contains("остановлен",true) -> "Остановлена"
             else -> value.take(40)
         }
-        contentDescription="LANA: $state"
+        contentDescription="LANA: $state. GPT: связь не проверена. Claude и Gemini не подключены. Obsidian: макет памяти."
         manageMotion(); invalidate()
     }
     private fun manageMotion() {
-        if (isAttachedToWindow && isShown && animated) {
+        if (isAttachedToWindow && isShown) {
             if (!animator.isStarted) animator.start()
         } else { animator.cancel(); phase=0f }
     }
@@ -94,12 +94,43 @@ internal class LanaPresenceView(context: Context) : View(context) {
     override fun onDraw(canvas:Canvas) {
         super.onDraw(canvas)
         if(width<=0||height<=0)return
-        val targetHeight=min(height*.90f,width*.90f)
+        val targetHeight=min(height*.56f,width*.40f)
         val targetWidth=targetHeight
         val dx=(width-targetWidth)/2f
-        val dy=maxOf(2f,(height-targetHeight)*.10f)+if(animated)(phase-.5f)*height*.015f else 0f
+        val dy=maxOf(2f,(height-targetHeight)*.42f)+if(animated)(phase-.5f)*height*.015f else 0f
         val frame=RectF(dx,dy,dx+targetWidth,dy+targetHeight)
         val rounding=targetWidth*.14f
+        // Decorative orbit, independent of actual provider connectivity.
+        val orbit = Paint(Paint.ANTI_ALIAS_FLAG)
+        val cx = width / 2f
+        val cy = frame.centerY()
+        for (i in 0 until 18) {
+            val a = i * 6.283185 / 18 + phase * .55
+            val x = cx + kotlin.math.cos(a).toFloat() * targetWidth * .66f
+            val y = cy + kotlin.math.sin(a).toFloat() * targetHeight * .59f
+            orbit.color = Color.argb(140 + i % 3 * 40, 211, 157, 65)
+            canvas.drawCircle(x, y, maxOf(1.5f, targetWidth * .012f), orbit)
+        }
+        fun node(x: Float, y: Float, name: String, symbol: String, tint: Int, status: String) {
+            val radius = min(width * .075f, height * .075f)
+            orbit.color = tint
+            canvas.drawCircle(x, y, radius, orbit)
+            orbit.color = Color.WHITE
+            orbit.textAlign = Paint.Align.CENTER
+            orbit.typeface = Typeface.DEFAULT_BOLD
+            orbit.textSize = radius * .85f
+            canvas.drawText(symbol, x, y + radius * .30f, orbit)
+            orbit.color = Color.rgb(52,44,42)
+            orbit.textSize = min(radius * .63f, 13f * resources.displayMetrics.scaledDensity)
+            canvas.drawText(name, x, y + radius * 1.65f, orbit)
+            orbit.typeface = Typeface.DEFAULT
+            orbit.textSize *= .73f
+            canvas.drawText(status, x, y + radius * 2.45f, orbit)
+        }
+        node(width*.20f,height*.12f,"GPT","G",Color.rgb(36,126,101),"Не проверено")
+        node(width*.50f,height*.12f,"Claude","C",Color.rgb(185,100,65),"Не подключён")
+        node(width*.80f,height*.12f,"Gemini","✦",Color.rgb(125,94,180),"Не подключён")
+        node(width*.84f,height*.64f,"Obsidian","◆",Color.rgb(110,75,160),"Макет памяти")
         drawAndroid(canvas,frame)
         val accent=when(state) {
             "Слушаю" -> Color.rgb(50,153,95)
