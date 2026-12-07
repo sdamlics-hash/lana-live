@@ -13,6 +13,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var phase = 0f
     private var state = "Готова"
+    private var receivedAt = 0L
     private val animated get() = state in setOf("Слушаю", "Думаю", "Отвечаю")
     private val animator = ValueAnimator.ofFloat(0f,1f).apply {
         duration=1700L
@@ -21,6 +22,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
         addUpdateListener { phase=it.animatedValue as Float; invalidate() }
     }
     fun update(value:String) {
+        val previous = state
         state = when {
             value.startsWith("Слушаю") -> "Слушаю"
             value.startsWith("Думаю") || value.startsWith("Передаю") -> "Думаю"
@@ -28,6 +30,8 @@ internal class LanaPresenceView(context: Context) : View(context) {
             value.contains("остановлен",true) -> "Остановлена"
             else -> value.take(40)
         }
+        if (state == "Думаю" && previous != state) receivedAt = android.os.SystemClock.elapsedRealtime()
+        if (state == "Остановлена") receivedAt = 0L
         contentDescription="LANA: $state. GPT: связь не проверена. Claude и Gemini не подключены. Obsidian: макет памяти."
         manageMotion(); invalidate()
     }
@@ -124,8 +128,22 @@ internal class LanaPresenceView(context: Context) : View(context) {
             orbit.color=Color.WHITE
             orbit.textAlign=Paint.Align.CENTER
             orbit.typeface=Typeface.DEFAULT_BOLD
-            orbit.textSize=radius
-            canvas.drawText(symbol,x,y+radius*.34f,orbit)
+            // Distinct stylized faces; idle blinking is decorative, not speech.
+            orbit.color=Color.argb(225,245,233,218)
+            canvas.drawOval(RectF(x-radius*.54f,y-radius*.65f,x+radius*.54f,y+radius*.60f),orbit)
+            orbit.color=Color.rgb(48,42,45)
+            val blink=if(phase>.92f) .035f else .10f
+            for(side in listOf(-1f,1f)) {
+                val ex=x+side*radius*.23f
+                canvas.drawOval(RectF(ex-radius*.08f,y-radius*.19f-blink*radius,ex+radius*.08f,y-radius*.19f+blink*radius),orbit)
+            }
+            orbit.style=Paint.Style.STROKE
+            orbit.strokeWidth=maxOf(1f,radius*.055f)
+            canvas.drawArc(RectF(x-radius*.22f,y+radius*.08f,x+radius*.22f,y+radius*.34f),0f,180f,false,orbit)
+            orbit.style=Paint.Style.FILL
+            orbit.color=Color.WHITE
+            orbit.textSize=radius*.35f
+            canvas.drawText(symbol,x,y-radius*.70f,orbit)
             orbit.color=Color.rgb(52,44,42)
             orbit.textSize=min(15f*resources.displayMetrics.scaledDensity,w*.047f)
             canvas.drawText(name,x,y+radius+18*density,orbit)
@@ -138,6 +156,24 @@ internal class LanaPresenceView(context: Context) : View(context) {
         node(w/2,h*.12f,"Claude","C",Color.rgb(185,100,65),"Не подключён")
         node(w/2+span,h*.12f,"Gemini","✦",Color.rgb(125,94,180),"Не подключён")
         stars(frame.centerX(),frame.centerY(),targetWidth*.55f,Color.rgb(211,157,65),18)
+        // A transition into thinking is observed from the actual dialogue status.
+        // No provider-specific traffic is drawn without provider events.
+        val elapsed=android.os.SystemClock.elapsedRealtime()-receivedAt
+        if(receivedAt>0L && elapsed in 0L..1800L && state=="Думаю") {
+            val startX=frame.centerX()-targetWidth*.85f
+            val startY=frame.centerY()+targetWidth*.32f
+            val endX=frame.left
+            val endY=frame.centerY()
+            for(i in 0..7) {
+                val t=((elapsed/650f+i/8f)%1f)
+                val px=startX+(endX-startX)*t
+                val py=startY+(endY-startY)*t
+                orbit.color=Color.argb((100+155*t).toInt(),211,157,65)
+                val rr=2.5f*density
+                val star=Path().apply { moveTo(px,py-rr); lineTo(px+rr*.35f,py-rr*.35f); lineTo(px+rr,py); lineTo(px+rr*.35f,py+rr*.35f); lineTo(px,py+rr); lineTo(px-rr*.35f,py+rr*.35f); lineTo(px-rr,py); lineTo(px-rr*.35f,py-rr*.35f); close() }
+                canvas.drawPath(star,orbit)
+            }
+        }
         drawAndroid(canvas,frame)
         orbit.color=Color.rgb(110,75,160)
         orbit.textAlign=Paint.Align.CENTER
