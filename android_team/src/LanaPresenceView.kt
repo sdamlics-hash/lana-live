@@ -108,11 +108,17 @@ internal class LanaPresenceView(context: Context) : View(context) {
         val targetWidth=min(w*.53f,h*.48f)
         val frame=RectF((w-targetWidth)/2f,h*.32f,(w+targetWidth)/2f,h*.32f+targetWidth)
         val orbit=Paint(Paint.ANTI_ALIAS_FLAG)
+        orbit.shader=LinearGradient(0f,0f,w,h,intArrayOf(Color.rgb(9,15,27),Color.rgb(27,30,44),Color.rgb(9,15,27)),null,Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(RectF(0f,0f,w,h),18*density,18*density,orbit)
+        orbit.shader=null
         fun stars(x:Float,y:Float,r:Float,tint:Int,count:Int) {
             orbit.style=Paint.Style.STROKE
             orbit.strokeWidth=density
             orbit.color=Color.argb(80,Color.red(tint),Color.green(tint),Color.blue(tint))
             canvas.drawCircle(x,y,r,orbit)
+            orbit.strokeWidth=2*density
+            orbit.color=tint
+            canvas.drawCircle(x,y,r+2*density,orbit)
             orbit.style=Paint.Style.FILL
             for(i in 0 until count) {
                 val angle=i*6.283185/count+phase*6.283185
@@ -144,7 +150,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
             orbit.color=Color.WHITE
             orbit.textSize=radius*.35f
             canvas.drawText(symbol,x,y-radius*.70f,orbit)
-            orbit.color=Color.rgb(52,44,42)
+            orbit.color=Color.rgb(235,231,225)
             orbit.textSize=min(15f*resources.displayMetrics.scaledDensity,w*.047f)
             canvas.drawText(name,x,y+radius+18*density,orbit)
             orbit.typeface=Typeface.DEFAULT
@@ -175,7 +181,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
             }
         }
         drawAndroid(canvas,frame)
-        orbit.color=Color.rgb(110,75,160)
+        orbit.color=Color.rgb(188,151,255)
         orbit.textAlign=Paint.Align.CENTER
         orbit.textSize=14f*resources.displayMetrics.scaledDensity
         canvas.drawText("◆ Obsidian · макет памяти",w/2,h*.91f,orbit)
@@ -198,7 +204,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
         strokePaint.typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)
         strokePaint.textAlign=Paint.Align.CENTER
         strokePaint.textSize=min(14f*resources.displayMetrics.scaledDensity,height*.085f)
-        strokePaint.color=Color.rgb(57,111,77)
+        strokePaint.color=Color.rgb(126,220,166)
         canvas.drawText(state.take(30),width/2f,height*.975f,strokePaint)
     }
 }
