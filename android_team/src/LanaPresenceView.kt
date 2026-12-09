@@ -13,7 +13,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var phase = 0f
     private var state = "Готова"
-    private var receivedAt = 0L
+    
     private val animated get() = state in setOf("Слушаю", "Думаю", "Отвечаю")
     private val animator = ValueAnimator.ofFloat(0f,1f).apply {
         duration=1700L
@@ -22,7 +22,6 @@ internal class LanaPresenceView(context: Context) : View(context) {
         addUpdateListener { phase=it.animatedValue as Float; invalidate() }
     }
     fun update(value:String) {
-        val previous = state
         state = when {
             value.startsWith("Слушаю") -> "Слушаю"
             value.startsWith("Думаю") || value.startsWith("Передаю") -> "Думаю"
@@ -30,8 +29,6 @@ internal class LanaPresenceView(context: Context) : View(context) {
             value.contains("остановлен",true) -> "Остановлена"
             else -> value.take(40)
         }
-        if (state == "Думаю" && previous != state) receivedAt = android.os.SystemClock.elapsedRealtime()
-        if (state == "Остановлена") receivedAt = 0L
         contentDescription="LANA: $state. GPT: связь не проверена. Claude и Gemini не подключены. Obsidian: макет памяти."
         manageMotion(); invalidate()
     }
@@ -162,23 +159,23 @@ internal class LanaPresenceView(context: Context) : View(context) {
         node(w/2,h*.12f,"Claude","C",Color.rgb(224,149,66),"Не подключён")
         node(w/2+span,h*.12f,"Gemini","✦",Color.rgb(125,94,180),"Не подключён")
         stars(frame.centerX(),frame.centerY(),targetWidth*.55f,Color.rgb(211,157,65),18)
-        // A transition into thinking is observed from the actual dialogue status.
-        // No provider-specific traffic is drawn without provider events.
-        val elapsed=android.os.SystemClock.elapsedRealtime()-receivedAt
-        if(receivedAt>0L && elapsed in 0L..1800L && state=="Думаю") {
-            val startX=frame.centerX()-targetWidth*.85f
-            val startY=frame.centerY()+targetWidth*.39f
-            val endX=frame.left
-            val endY=frame.centerY()
-            for(i in 0..7) {
-                val t=((elapsed/650f+i/8f)%1f)
-                val px=startX+(endX-startX)*t
-                val py=startY+(endY-startY)*t
-                orbit.color=Color.argb((100+155*t).toInt(),211,157,65)
-                val rr=2.5f*density
-                val star=Path().apply { moveTo(px,py-rr); lineTo(px+rr*.35f,py-rr*.35f); lineTo(px+rr,py); lineTo(px+rr*.35f,py+rr*.35f); lineTo(px,py+rr); lineTo(px-rr*.35f,py+rr*.35f); lineTo(px-rr,py); lineTo(px-rr*.35f,py-rr*.35f); close() }
-                canvas.drawPath(star,orbit)
+        // Persistent topology, not a claim that providers are connected.
+        for (i in 0..2) {
+            val x=w/2+(i-1)*span
+            val y=h*.12f+min(w*.09f,h*.085f)+36*density
+            val road=Path().apply {
+                moveTo(x,y)
+                cubicTo(x,h*.38f,frame.centerX()+(i-1)*targetWidth*.55f,h*.32f,
+                    frame.centerX()+(i-1)*targetWidth*.35f,frame.top+targetWidth*.12f)
             }
+            orbit.style=Paint.Style.STROKE
+            orbit.strokeWidth=5*density
+            orbit.color=Color.argb(24,211,157,65)
+            canvas.drawPath(road,orbit)
+            orbit.strokeWidth=1.2f*density
+            orbit.color=Color.argb(145,211,157,65)
+            canvas.drawPath(road,orbit)
+            orbit.style=Paint.Style.FILL
         }
         drawAndroid(canvas,frame)
         orbit.color=Color.rgb(188,151,255)
