@@ -105,8 +105,8 @@ internal class LanaPresenceView(context: Context) : View(context) {
         val density=resources.displayMetrics.density
         val w=width.toFloat()
         val h=height.toFloat()
-        val targetWidth=min(w*.53f,h*.48f)
-        val frame=RectF((w-targetWidth)/2f,h*.32f,(w+targetWidth)/2f,h*.32f+targetWidth)
+        val targetWidth=min(w*.53f,h*.43f)
+        val frame=RectF((w-targetWidth)/2f,h*.39f,(w+targetWidth)/2f,h*.39f+targetWidth)
         val orbit=Paint(Paint.ANTI_ALIAS_FLAG)
         orbit.shader=LinearGradient(0f,0f,w,h,intArrayOf(Color.rgb(9,15,27),Color.rgb(27,30,44),Color.rgb(9,15,27)),null,Shader.TileMode.CLAMP)
         canvas.drawRoundRect(RectF(0f,0f,w,h),18*density,18*density,orbit)
@@ -127,7 +127,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
             }
         }
         fun node(x:Float,y:Float,name:String,symbol:String,tint:Int,status:String) {
-            val radius=min(w*.09f,h*.095f)
+            val radius=min(w*.09f,h*.085f)
             stars(x,y,radius+4*density,tint,6)
             orbit.color=tint
             canvas.drawCircle(x,y,radius,orbit)
@@ -157,9 +157,9 @@ internal class LanaPresenceView(context: Context) : View(context) {
             orbit.textSize=min(11f*resources.displayMetrics.scaledDensity,w*.036f)
             canvas.drawText(status,x,y+radius+32*density,orbit)
         }
-        val span=min(w*.33f,150*density)
-        node(w/2-span,h*.12f,"GPT","G",Color.rgb(36,126,101),"Не проверено")
-        node(w/2,h*.12f,"Claude","C",Color.rgb(185,100,65),"Не подключён")
+        val span=min(w*.35f,260*density)
+        node(w/2-span,h*.12f,"GPT","G",Color.rgb(52,135,220),"Не проверено")
+        node(w/2,h*.12f,"Claude","C",Color.rgb(224,149,66),"Не подключён")
         node(w/2+span,h*.12f,"Gemini","✦",Color.rgb(125,94,180),"Не подключён")
         stars(frame.centerX(),frame.centerY(),targetWidth*.55f,Color.rgb(211,157,65),18)
         // A transition into thinking is observed from the actual dialogue status.
@@ -167,7 +167,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
         val elapsed=android.os.SystemClock.elapsedRealtime()-receivedAt
         if(receivedAt>0L && elapsed in 0L..1800L && state=="Думаю") {
             val startX=frame.centerX()-targetWidth*.85f
-            val startY=frame.centerY()+targetWidth*.32f
+            val startY=frame.centerY()+targetWidth*.39f
             val endX=frame.left
             val endY=frame.centerY()
             for(i in 0..7) {
