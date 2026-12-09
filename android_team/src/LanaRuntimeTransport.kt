@@ -8,6 +8,19 @@ import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 /** Bounded worker and durable context are Service-owned. Credentials never enter diagnostics. */
+internal object LanaTraffic {
+    @Volatile var pending = false
+        private set
+    @Volatile var receivedAt = 0L
+        private set
+    private var generation = 0L
+    @Synchronized fun begin(): Long { generation++; pending=true; receivedAt=0L; return generation }
+    @Synchronized fun finish(id:Long, success:Boolean) {
+        if(id!=generation)return
+        pending=false
+        receivedAt=if(success) android.os.SystemClock.elapsedRealtime() else 0L
+    }
+}
 internal class LanaRuntimeTransport(private val context: Context, private val diagnostic: (String) -> Unit = {}) : LanaConversationRuntime.Transport {
     private val main = Handler(Looper.getMainLooper())
     private val worker = ThreadPoolExecutor(1,1,30,TimeUnit.SECONDS,ArrayBlockingQueue(2),{ task -> Thread(task,"LanaDialogue").apply { isDaemon = true } })
@@ -24,7 +37,8 @@ internal class LanaRuntimeTransport(private val context: Context, private val di
             if (error != null) { complete(null,error); return LanaConversationRuntime.Cancel {} }
         }
         val queuedAt = android.os.SystemClock.elapsedRealtime()
-        var cancelled = false
+        val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
+        val trafficId = LanaTraffic.begin()
         val cancellation = LanaHttpCancellation()
         val future = try { worker.submit {
             val startedAt = android.os.SystemClock.elapsedRealtime()
@@ -32,7 +46,8 @@ internal class LanaRuntimeTransport(private val context: Context, private val di
             val finishedAt = android.os.SystemClock.elapsedRealtime()
             val timing = LanaDialogueTiming(queuedAt,startedAt,finishedAt,prior.size / 2,answer.isSuccess)
             main.post {
-                if (!cancelled) {
+                if (!cancelled.get()) {
+                    LanaTraffic.finish(trafficId,answer.isSuccess && !answer.getOrNull().isNullOrBlank())
                     runCatching { diagnostic(timing.report()) }
                     if (answer.isSuccess) complete(answer.getOrNull(),null)
                     else {
@@ -54,11 +69,13 @@ internal class LanaRuntimeTransport(private val context: Context, private val di
                 }
             }
         } } catch (_: java.util.concurrent.RejectedExecutionException) {
+            LanaTraffic.finish(trafficId,false)
             complete(null,"Предыдущий запрос ещё завершается. Дождись его остановки и повтори вопрос.")
             return LanaConversationRuntime.Cancel {}
         }
         return LanaConversationRuntime.Cancel {
-            cancelled = true
+            cancelled.set(true)
+            LanaTraffic.finish(trafficId,false)
             cancellation.cancel { connection ->
                 // disconnect() may wait on platform networking; never block STOP on the UI thread.
                 Thread({ runCatching { connection.disconnect() } },"LanaHttpCancel").apply { isDaemon = true }.start()
