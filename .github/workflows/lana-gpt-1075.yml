@@ -1,7 +1,7 @@
-name: LANA 1091 visual team signed candidate
+name: LANA 1093 visual team signed candidate
 on:
   push:
-    branches: ['work/lana-cinematic-1091']
+    branches: ['work/lana-cinematic-1093']
 permissions:
   contents: read
   actions: read
@@ -29,10 +29,10 @@ jobs:
       - name: Generate GPT candidate and offline rollback
         run: |
           python android_speech/patch_v44.py LANA_V3_3_ANDROID_APP_SOURCE.zip /tmp/lana-install
-          git worktree add --detach /tmp/lana-baseline 476ec669994403ffb2ed8d4a00cc53986bc14cfa
+          git worktree add --detach /tmp/lana-baseline 6dec5ddd8e0c41266d3df85d776a78038c2f43cc
           (cd /tmp/lana-baseline && python android_speech/patch_v44.py LANA_V3_3_ANDROID_APP_SOURCE.zip /tmp/lana-rollback)
-          python android_delivery/prepare_identity.py /tmp/lana-install 1091
-          python android_delivery/prepare_identity.py /tmp/lana-rollback 1092
+          python android_delivery/prepare_identity.py /tmp/lana-install 1093
+          python android_delivery/prepare_identity.py /tmp/lana-rollback 1094
       - name: Resolve Maven Central dependencies through Google mirror
         run: |
           python - <<'PYMAVEN'
@@ -115,7 +115,7 @@ jobs:
           echo '7550f583a06f10cd045a9bd6e321b55c8fe47ecd0b3f38de8039a2669b6ae720  /tmp/lana-1048.apk' | sha256sum -c -
           "$TOOLS/apksigner" verify --print-certs /tmp/lana-1048.apk > /tmp/lana-old-cert.txt
           mkdir -p /tmp/lana-delivery
-          for item in 'install:1091:LANA-GPT-1091.apk' 'rollback:1092:LANA-ROLLBACK-1092.apk'; do
+          for item in 'install:1093:LANA-GPT-1093.apk' 'rollback:1094:LANA-ROLLBACK-1094.apk'; do
             IFS=: read -r dir version filename <<< "$item"
             apk="/tmp/lana-$dir/app/build/outputs/apk/debug/app-debug.apk"
             "$TOOLS/aapt" dump badging "$apk" | grep -F "package: name='ai.dreibus.lanalive.stablevoice' versionCode='$version'"
@@ -144,8 +144,8 @@ jobs:
           script: |
             curl -fsSL --retry 2 https://github.com/sdamlics-hash/lana-live/releases/download/lana-offline-1071/LANA-OFFLINE.apk -o /tmp/lana-1071.apk
             adb install /tmp/lana-1071.apk
-            adb install -r /tmp/lana-delivery/LANA-GPT-1091.apk
-            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1091 '
+            adb install -r /tmp/lana-delivery/LANA-GPT-1093.apk
+            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1093 '
             adb shell am start -W -n ai.dreibus.lanalive.stablevoice/ai.dreibus.lanalive.MainActivity | grep -F 'Status: ok'
             adb shell input keyevent 82
             adb shell wm size 1600x1000
@@ -157,12 +157,12 @@ jobs:
             adb shell screencap -p /sdcard/lana-narrow.png
             adb pull /sdcard/lana-narrow.png /tmp/lana-delivery/lana-narrow.png
             adb shell wm size reset
-            adb install -r /tmp/lana-delivery/LANA-ROLLBACK-1092.apk
-            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1092 '
+            adb install -r /tmp/lana-delivery/LANA-ROLLBACK-1094.apk
+            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1094 '
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: LANA-1091-VISUAL-AND-ROLLBACK
+          name: LANA-1093-VISUAL-AND-ROLLBACK
           path: /tmp/lana-delivery/
           if-no-files-found: error
           retention-days: 14
