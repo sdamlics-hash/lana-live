@@ -176,6 +176,23 @@ internal class LanaPresenceView(context: Context) : View(context) {
             orbit.color=Color.argb(145,211,157,65)
             canvas.drawPath(road,orbit)
             orbit.style=Paint.Style.FILL
+            // The transport route is not yet provider-verified: show activity
+            // beside Lana rather than attributing it to a particular assistant.
+            if(i==1) {
+                val elapsed=android.os.SystemClock.elapsedRealtime()-LanaTraffic.receivedAt
+                val incoming=LanaTraffic.receivedAt>0L && elapsed in 0L..1800L
+                if(LanaTraffic.pending || incoming) {
+                    val measure=PathMeasure(road,false)
+                    val pos=FloatArray(2)
+                    for(j in 0..5) {
+                        val t=(phase+j/6f)%1f
+                        if(measure.getPosTan(measure.length*(if(incoming) t else 1f-t),pos,null)) {
+                            orbit.color=Color.rgb(255,215,125)
+                            canvas.drawCircle(frame.centerX()+(pos[0]-frame.centerX())*.18f,pos[1],2*density,orbit)
+                        }
+                    }
+                }
+            }
         }
         drawAndroid(canvas,frame)
         orbit.color=Color.rgb(188,151,255)
