@@ -31,7 +31,7 @@ internal class LanaUpdater(private val activity: Activity) {
     }
     fun install(anchor: TextView) {
         val parent = anchor.parent as? LinearLayout ?: return
-        label = TextView(activity).apply { text = "Лана · сборка ${installedVersion()} · обновление с сохранением данных"; textSize = 15f; setTextColor(android.graphics.Color.rgb(35, 115, 48)) }
+        label = TextView(activity).apply { text = "Лана · сборка ${installedVersion()} · обновление с сохранением данных"; textSize = 11f; setTextColor(android.graphics.Color.rgb(190, 210, 190)) }
         button = Button(activity).apply {
             text = "↻ Обновить Лану · ${installedVersion()}"; contentDescription = "lana_update"
             setTextColor(android.graphics.Color.WHITE)
@@ -39,7 +39,11 @@ internal class LanaUpdater(private val activity: Activity) {
             setOnClickListener { if (!busy) check() }
         }
         val index = parent.indexOfChild(anchor)
-        parent.addView(button, index); parent.addView(label, index + 1)
+        button.textSize = 12f
+        button.minHeight = 0
+        button.minimumHeight = 0
+        val dp = activity.resources.displayMetrics.density
+        parent.addView(button, index, LinearLayout.LayoutParams((220*dp).toInt(), (36*dp).toInt()).apply { gravity = android.view.Gravity.END }); parent.addView(label, index + 1)
     }
     private fun ui(message: String, active: Boolean = false) {
         activity.runOnUiThread {
