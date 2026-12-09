@@ -696,6 +696,18 @@ class LanaConnectionCipherTest {
                 node.set(attr,palette[value.upper()])
         if node.tag.endswith('TextView') and not node.get(A+'textColor'):
             node.set(A+'textColor','#F2E9DA')
+    for node in tree.iter():
+        tag=node.tag.split('.')[-1]
+        if tag in ('TextView','EditText'):
+            node.set(A+'textColor','#F2E9DA')
+            bg=node.get(A+'background','')
+            if bg.startswith('#'):
+                node.set(A+'background','#222C3C')
+            if tag=='EditText':
+                node.set(A+'textColorHint','#C4B49B')
+        if tag=='Button':
+            node.set(A+'backgroundTint','#293446')
+            node.set(A+'textColor','#F4D398')
     tree.getroot().set(A+'background','#101622')
     tree.write(layout,encoding='unicode')
     return out
