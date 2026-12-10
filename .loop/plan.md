@@ -68,3 +68,6 @@ Baseline 30b79b2 (signed 1101). Separate update into a compact green circular co
 
 ## 1105 Gold Trading panel
 Baseline 8378022 (signed 1103). Add a fourth medallion at the right of the conversation scene with the labels GOLD Trading and 12 апостолов and a distinct link to Lana. Show the real disconnected state of the offline build. Verify the four nodes at tablet and split-screen widths and preserve the signed update path. A live read-only event source is a separate dependency; the GOLD production service remains outside this change.
+
+## 1107 installed version and lower GOLD node
+Baseline signed 1105. Show the real installed version code immediately below the green update button in fixed navigation. Move the GOLD node to the lower right alongside Lana so it remains visible when the upper row scrolls away. Preserve its separate disconnected link and the 1105 voice path. Verify installation and wide/narrow layouts; 1108 restores 1105.

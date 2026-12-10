@@ -28,8 +28,23 @@ internal class LanaUpdater(private val activity:MainActivity){
     private val picker=activity.registerForActivityResult(ActivityResultContracts.OpenDocument()){uri->
         if(uri!=null)stage(uri)
     }
-    fun createButton(showConversation: () -> Unit): Button = Button(activity).apply {
-        val inset = (8 * resources.displayMetrics.density).toInt()
+    fun createControl(showConversation: () -> Unit): LinearLayout = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = android.view.Gravity.CENTER_HORIZONTAL
+        val buttonSize = (42 * resources.displayMetrics.density).toInt()
+        addView(createButton(showConversation), LinearLayout.LayoutParams(buttonSize, buttonSize))
+        val installed = version()
+        addView(TextView(activity).apply {
+            text = installed.toString()
+            contentDescription = "Установленная сборка $installed"
+            textSize = 10f
+            gravity = android.view.Gravity.CENTER
+            setTextColor(android.graphics.Color.rgb(236, 229, 220))
+        })
+    }
+
+    private fun createButton(showConversation: () -> Unit): Button = Button(activity).apply {
+        val inset = (5 * resources.displayMetrics.density).toInt()
         val circle = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.OVAL
             setColor(0xff237d36.toInt())

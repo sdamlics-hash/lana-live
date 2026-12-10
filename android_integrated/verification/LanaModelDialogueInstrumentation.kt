@@ -31,6 +31,13 @@ class LanaModelDialogueInstrumentation : Instrumentation() {
                 val updater = matches.filterIsInstance<Button>().single()
                 check(updater.isShown && updater.isClickable && updater.text.toString() == "↻")
                 check(updater.background is android.graphics.drawable.InsetDrawable)
+                val packageInfo = launched.packageManager.getPackageInfo(launched.packageName, 0)
+                val version = if (android.os.Build.VERSION.SDK_INT >= 28) packageInfo.longVersionCode
+                    else packageInfo.versionCode.toLong()
+                val updateControl = updater.parent as android.view.ViewGroup
+                val buildLabel = updateControl.getChildAt(1) as android.widget.TextView
+                check(buildLabel.text.toString() == version.toString())
+                check(buildLabel.top >= updater.bottom)
                 matches.clear()
                 launched.window.decorView.findViewsWithText(matches, LanaPresenceView.GOLD_NAME,
                     View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)

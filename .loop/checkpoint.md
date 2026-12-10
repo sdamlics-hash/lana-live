@@ -77,3 +77,6 @@ Green update circle lives separately on the far left; the conversation tab is ba
 
 ## 1105
 Added the fourth GOLD Trading medallion and a distinct inactive link. No read-only event feed has been identified in this Android repository, so the node reports disconnected. Generated Android source and three targeted tests passed. Signed build and wide/narrow capture remain CI checks.
+
+## 1107
+The navigation bar shows the installed version code under the green circle. GOLD now sits lower on the right beside the Lana portrait, with the three assistants back in the upper row. Generated Android source and three targeted tests passed. Signed APK and screenshots await CI.

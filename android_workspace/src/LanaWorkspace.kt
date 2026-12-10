@@ -136,7 +136,7 @@ internal class LanaWorkspace(private val activity: Activity) {
         for (i in tabs.indices) tabs[i].isSelected = i == index
     }
 
-    fun mount(updateButton: Button? = null) {
+    fun mount(updateControl: View? = null) {
         read()
         val host = activity.findViewById<ViewGroup>(android.R.id.content)
         val dialogue = host.getChildAt(0)
@@ -147,9 +147,9 @@ internal class LanaWorkspace(private val activity: Activity) {
         val tabBackground = android.content.res.ColorStateList(
             tabStates, intArrayOf(Color.rgb(109, 70, 32), Color.rgb(38, 31, 39))
         )
-        updateButton?.let {
+        updateControl?.let {
             val size = (48 * activity.resources.displayMetrics.density).toInt()
-            navigation.addView(it, LinearLayout.LayoutParams(size, size))
+            navigation.addView(it, LinearLayout.LayoutParams(size, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         shell.addView(navigation)
         val body = FrameLayout(activity)
@@ -178,7 +178,7 @@ internal class LanaWorkspace(private val activity: Activity) {
                 selectPanel(index)
             }.apply {
                 contentDescription = "workspace_tab_$index"
-                textSize = if (updateButton == null) 12f else 11f
+                textSize = if (updateControl == null) 12f else 11f
                 minWidth = 0
                 setPadding(2, 8, 2, 8)
                 setTextColor(Color.rgb(255, 227, 181))

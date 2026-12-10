@@ -181,7 +181,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
         val statuses = List(names.size) { "Офлайн" }
         val gold = Color.rgb(245, 181, 78)
         for (i in names.indices) {
-            val x = (i + .5f) * slotWidth
+            val x = w / 2 + (i - 1) * w * .34f
             val startY = nodeY + radius + 35 * density
             val endX = frame.centerX() + (i - 1) * targetWidth * .38f
             val endY = frame.top + targetWidth * .19f
@@ -210,12 +210,13 @@ internal class LanaPresenceView(context: Context) : View(context) {
             node(x, nodeY, names[i], assistantPortraits[i], colors[i], statuses[i])
         }
         val goldX = slotWidth * 3.5f
-        val goldStartY = nodeY + radius + 42 * density
+        val goldRadius = min(radius, w * .072f)
+        val goldY = (h * .67f).coerceAtMost(h - goldRadius - 48 * density)
         val goldEndX = frame.right - targetWidth * .04f
         val goldEndY = frame.centerY()
         val goldRoad = Path().apply {
-            moveTo(goldX, goldStartY)
-            cubicTo(goldX, goldEndY, goldEndX + slotWidth * .35f, goldEndY, goldEndX, goldEndY)
+            moveTo(goldX - goldRadius, goldY)
+            cubicTo(goldX - goldRadius - slotWidth * .19f, goldY, goldEndX + slotWidth * .2f, goldEndY, goldEndX, goldEndY)
         }
         // A quiet, dashed link indicates that there is no GOLD feed in this offline build.
         orbit.style = Paint.Style.STROKE
@@ -226,26 +227,26 @@ internal class LanaPresenceView(context: Context) : View(context) {
         orbit.pathEffect = null
         orbit.style = Paint.Style.FILL
         orbit.color = Color.rgb(45, 33, 17)
-        canvas.drawCircle(goldX, nodeY, radius, orbit)
+        canvas.drawCircle(goldX, goldY, goldRadius, orbit)
 
         orbit.style = Paint.Style.STROKE
         orbit.strokeWidth = 1.5f * density
         orbit.color = gold
-        canvas.drawCircle(goldX, nodeY, radius, orbit)
-        canvas.drawCircle(goldX, nodeY, radius * .72f, orbit)
+        canvas.drawCircle(goldX, goldY, goldRadius, orbit)
+        canvas.drawCircle(goldX, goldY, goldRadius * .72f, orbit)
         orbit.style = Paint.Style.FILL
         for (marker in 0 until 12) {
             val angle = marker * Math.PI / 6
-            val x = goldX + kotlin.math.cos(angle).toFloat() * radius * .86f
-            val y = nodeY + kotlin.math.sin(angle).toFloat() * radius * .86f
+            val x = goldX + kotlin.math.cos(angle).toFloat() * goldRadius * .86f
+            val y = goldY + kotlin.math.sin(angle).toFloat() * goldRadius * .86f
             canvas.drawCircle(x, y, maxOf(1f, 1.5f * density), orbit)
         }
         orbit.typeface = Typeface.DEFAULT_BOLD
-        label("12", goldX, nodeY + radius * .28f, min(22f, radius / resources.displayMetrics.scaledDensity), gold)
-        label(GOLD_NAME, goldX, nodeY + radius + 16 * density, 14f, gold)
+        label("12", goldX, goldY + goldRadius * .28f, min(22f, goldRadius / resources.displayMetrics.scaledDensity), gold)
+        label(GOLD_NAME, goldX, goldY + goldRadius + 16 * density, 14f, gold)
         orbit.typeface = Typeface.DEFAULT
-        label(GOLD_TEAM, goldX, nodeY + radius + 28 * density, 11f, Color.rgb(235, 218, 180))
-        label(GOLD_DISCONNECTED, goldX, nodeY + radius + 40 * density, 10f, Color.rgb(216, 209, 205))
+        label(GOLD_TEAM, goldX, goldY + goldRadius + 28 * density, 11f, Color.rgb(235, 218, 180))
+        label(GOLD_DISCONNECTED, goldX, goldY + goldRadius + 40 * density, 10f, Color.rgb(216, 209, 205))
 
         stars(frame.centerX(), frame.centerY(), targetWidth * .53f, gold, 14)
         drawPortrait(canvas, frame, lanaPortrait)
