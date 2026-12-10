@@ -19,6 +19,12 @@ class LanaOfflineCoreTest {
         assertEquals(LanaOfflineCore.NEED_MODEL, core.answer("Спасибо, а почему небо голубое?"))
     }
 
+    @Test fun answersAComplimentWithoutTurningItBackOnTheSpeaker() {
+        assertEquals("Спасибо, приятно слышать.", core.answer("Лана, ты очень красивая!"))
+        assertEquals("Спасибо. Рада, что получилось.", core.answer("Ты молодец, Лана."))
+        assertEquals(LanaOfflineCore.NEED_MODEL, core.answer("Что значит слово красивая?"))
+    }
+
     @Test fun addsOnlyExplicitOperandsAndClarifiesAmbiguousRecognition() {
         assertEquals("10.", core.answer("Сколько будет 5 плюс 5?"))
         assertEquals("7,5.", core.answer("Лана, 5,5 + 2 сколько будет?"))
