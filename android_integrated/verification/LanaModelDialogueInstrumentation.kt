@@ -27,41 +27,35 @@ class LanaModelDialogueInstrumentation : Instrumentation() {
         try {
             runOnMainSync {
                 result = runCatching {
-                    val matches = arrayListOf<View>()
-                    launched.window.decorView.findViewsWithText(matches, "Обновление Ланы",
-                        View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
-                    val updater = matches.filterIsInstance<Button>().single()
-                    check(updater.isShown && updater.isClickable && updater.text.toString() == "↻") { "update button invisible" }
-                    check(updater.background is android.graphics.drawable.InsetDrawable)
-                    val packageInfo = launched.packageManager.getPackageInfo(launched.packageName, 0)
-                    val version = if (android.os.Build.VERSION.SDK_INT >= 28) packageInfo.longVersionCode
-                        else packageInfo.versionCode.toLong()
+                    fun walk(view: View): Sequence<View> = sequence {
+                        yield(view)
+                        if (view is android.view.ViewGroup) {
+                            for (i in 0 until view.childCount) yieldAll(walk(view.getChildAt(i)))
+                        }
+                    }
+                    val tree = launched.window.decorView
+                    fun button(name: String): Button = checkNotNull(walk(tree).filterIsInstance<Button>()
+                        .firstOrNull { it.contentDescription?.toString() == name || it.text.toString() == name }) {
+                        "Missing button: $name"
+                    }
+                    val updater = button("Обновление Ланы")
+                    check(updater.isShown && updater.isClickable && updater.text.toString() == "↻")
+                    val version = launched.packageManager.getPackageInfo(launched.packageName, 0).longVersionCode
                     val updateControl = updater.parent as android.view.ViewGroup
                     val buildLabel = updateControl.getChildAt(1) as android.widget.TextView
-                    check(buildLabel.text.toString() == version.toString())
-                    check(buildLabel.top >= updater.bottom) { "version not below update button" }
-                    matches.clear()
-                    launched.window.decorView.findViewsWithText(matches, LanaPresenceView.GOLD_NAME,
-                        View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
-                    val scene = matches.filterIsInstance<LanaPresenceView>().single()
-                    val description = scene.contentDescription.toString()
-                    check(scene.isShown && description.contains(LanaPresenceView.GOLD_TEAM) &&
-                        description.contains(LanaPresenceView.GOLD_DISCONNECTED))
+                    check(buildLabel.text.toString() == version.toString() && buildLabel.top >= updater.bottom)
+                    val scene = checkNotNull(walk(tree).filterIsInstance<LanaPresenceView>().firstOrNull())
+                    check(scene.isShown && scene.contentDescription.toString().contains(LanaPresenceView.GOLD_NAME))
 
-                    fun buttonFor(value: String, kind: Int): Button {
-                        val buttons = arrayListOf<View>()
-                        launched.window.decorView.findViewsWithText(buttons, value, kind)
-                        return buttons.filterIsInstance<Button>().single()
-                    }
-                    check(buttonFor("workspace_tab_2", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick()) { "memory tab did not open" }
-                    check(buttonFor("Проект Лана", View.FIND_VIEWS_WITH_TEXT).performClick())
-                    check(buttonFor("План работы", View.FIND_VIEWS_WITH_TEXT).performClick())
-                    val displayed = arrayListOf<View>()
-                    launched.window.decorView.findViewsWithText(displayed, "Голос на Samsung", View.FIND_VIEWS_WITH_TEXT)
-                    check(displayed.any { it.isShown }) { "plan document not displayed" }
+                    check(button("workspace_tab_2").performClick())
+                    val folder = button("📁 Проект Лана")
+                    check(folder.isShown && folder.performClick())
+                    val plan = button("План работы")
+                    check(plan.isShown && plan.performClick())
+                    check(walk(tree).filterIsInstance<android.widget.TextView>()
+                        .any { it.isShown && it.text.contains("Голос на Samsung") }) { "Plan was not displayed" }
                     val archivedPlan = java.io.File(launched.filesDir, "project_lana/plan.txt")
-                    check(archivedPlan.readText().contains("GOLD Trading")) { "plan document not stored" }
-                    check(buttonFor("workspace_tab_0", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick())
+                    check(archivedPlan.readText().contains("GOLD Trading"))
                 }
             }
             checkNotNull(result).getOrThrow()

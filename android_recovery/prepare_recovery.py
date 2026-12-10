@@ -179,6 +179,7 @@ s=replace(s, 'Русский системный голос недоступен;
 # Start background mode only from the user's Listen action; preserve an explicit opt-out.
 s=replace(s,'getBoolean("experimental_background_voice", false)', 'getBoolean("experimental_background_voice", true)')
 workspace=src/'LanaWorkspace.kt'
+workspace.write_text(replace(workspace.read_text(), '📁 Проект LANA', '📁 Проект Лана'))
 workspace.write_text(replace(replace(workspace.read_text(),
     'getBoolean("experimental_background_voice", false)', 'getBoolean("experimental_background_voice", true)'),
     'Голосовой сервис в фоне: уведомление и STOP · экспериментально', 'Разговор в фоне · остановка в уведомлении'))
