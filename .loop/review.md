@@ -10,3 +10,6 @@
 # LANA 1097 self-review
 
 Verified that the patch generator includes the four library assets and preserves the stable package identifier. The signed workflow checks installation and rollback on Android and captures both layouts. Real Samsung installation and voice behavior require device verification.
+
+## 1099 self-review
+Checked generated Android source and layout resource generation. The signed workflow checks installation over 1097 and captures two screen sizes. Physical-device checks remain separate.

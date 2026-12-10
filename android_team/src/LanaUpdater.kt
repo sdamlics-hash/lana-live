@@ -31,23 +31,28 @@ internal class LanaUpdater(private val activity: Activity) {
     }
     fun install(anchor: TextView) {
         val parent = anchor.parent as? LinearLayout ?: return
-        label = TextView(activity).apply { text = "Лана · сборка ${installedVersion()} · обновление с сохранением данных"; textSize = 11f; setTextColor(android.graphics.Color.rgb(190, 210, 190)) }
+        label = TextView(activity).apply {
+            visibility = android.view.View.GONE
+            textSize = 11f
+            setTextColor(android.graphics.Color.rgb(190, 210, 190))
+        }
         button = Button(activity).apply {
-            text = "↻ Обновить Лану · ${installedVersion()}"; contentDescription = "lana_update"
+            text = "↻ Обновить · ${installedVersion()}"; contentDescription = "lana_update"
             setTextColor(android.graphics.Color.WHITE)
             backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.rgb(35, 125, 54))
             setOnClickListener { if (!busy) check() }
         }
         val index = parent.indexOfChild(anchor)
-        button.textSize = 12f
+        button.textSize = 11f
         button.minHeight = 0
         button.minimumHeight = 0
         val dp = activity.resources.displayMetrics.density
-        parent.addView(button, index, LinearLayout.LayoutParams((220*dp).toInt(), (36*dp).toInt()).apply { gravity = android.view.Gravity.END }); parent.addView(label, index + 1)
+        parent.addView(button, index, LinearLayout.LayoutParams((142*dp).toInt(), (44*dp).toInt()).apply { gravity = android.view.Gravity.END }); parent.addView(label, index + 1)
     }
     private fun ui(message: String, active: Boolean = false) {
         activity.runOnUiThread {
             if (!activity.isFinishing && !activity.isDestroyed) {
+                label.visibility = android.view.View.VISIBLE
                 label.text = message; busy = active; button.isEnabled = !active
             }
         }

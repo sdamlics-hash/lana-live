@@ -23,3 +23,7 @@ Blockers: high-resolution binary not yet committed to GitHub, so NO 1048 APK or 
 # LANA 1097 visual refresh
 
 Baseline 0292c29 on 1095. Its team screen renders placeholder faces and its transport sparks circle Lana instead of following the roads. Bundle the four new portraits, retain truthful provider statuses, and draw decorative gold stars in both directions along the three roads. Capture narrow and wide layouts. Verify the signed candidate and an in-place rollback to the baseline through the existing Android workflow. Server and dialogue repairs remain outside this visual change.
+
+## 1099 tablet layout
+
+Use signed 1097 (c80b135) as the baseline. Remove the redundant header and slogan; retain a compact update control. Give the team panel extra height and width, enlarge Lana, and mark the costume with “AI Lana”. Keep the three approved assistant images and the dialogue controls. Verify the signed upgrade from 1097 and capture narrow and wide layouts. Rollback 1100 restores the 1097 build.

@@ -1,7 +1,7 @@
-name: LANA 1097 visual team signed candidate
+name: LANA 1099 visual team signed candidate
 on:
   push:
-    branches: ['work/lana-cinematic-1097']
+    branches: ['work/lana-cinematic-1099']
 permissions:
   contents: read
   actions: read
@@ -26,13 +26,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Generate GPT candidate and 1095 rollback
+      - name: Generate GPT candidate and 1097 rollback
         run: |
           python android_speech/patch_v44.py LANA_V3_3_ANDROID_APP_SOURCE.zip /tmp/lana-install
-          git worktree add --detach /tmp/lana-baseline 0292c29d050652153bb0c6b3a06d2a7843f0a46f
+          git worktree add --detach /tmp/lana-baseline c80b135e4ee4de1808042aa660a17924728af9ec
           (cd /tmp/lana-baseline && python android_speech/patch_v44.py LANA_V3_3_ANDROID_APP_SOURCE.zip /tmp/lana-rollback)
-          python android_delivery/prepare_identity.py /tmp/lana-install 1097
-          python android_delivery/prepare_identity.py /tmp/lana-rollback 1098
+          python android_delivery/prepare_identity.py /tmp/lana-install 1099
+          python android_delivery/prepare_identity.py /tmp/lana-rollback 1100
       - name: Resolve Maven Central dependencies through Google mirror
         run: |
           python - <<'PYMAVEN'
@@ -115,7 +115,7 @@ jobs:
           echo '7550f583a06f10cd045a9bd6e321b55c8fe47ecd0b3f38de8039a2669b6ae720  /tmp/lana-1048.apk' | sha256sum -c -
           "$TOOLS/apksigner" verify --print-certs /tmp/lana-1048.apk > /tmp/lana-old-cert.txt
           mkdir -p /tmp/lana-delivery
-          for item in 'install:1097:LANA-GPT-1097.apk' 'rollback:1098:LANA-ROLLBACK-1098.apk'; do
+          for item in 'install:1099:LANA-GPT-1099.apk' 'rollback:1100:LANA-ROLLBACK-1100.apk'; do
             IFS=: read -r dir version filename <<< "$item"
             apk="/tmp/lana-$dir/app/build/outputs/apk/debug/app-debug.apk"
             "$TOOLS/aapt" dump badging "$apk" | grep -F "package: name='ai.dreibus.lanalive.stablevoice' versionCode='$version'"
@@ -142,10 +142,10 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
-            curl -fsSL --retry 2 https://github.com/sdamlics-hash/lana-live/releases/download/lana-offline-1071/LANA-OFFLINE.apk -o /tmp/lana-1071.apk
-            adb install /tmp/lana-1071.apk
-            adb install -r /tmp/lana-delivery/LANA-GPT-1097.apk
-            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1097 '
+            curl -fsSL --retry 2 https://github.com/sdamlics-hash/lana-live/releases/download/lana-stable-1097/LANA-STABLE-VOICE.apk -o /tmp/lana-1097.apk
+            adb install /tmp/lana-1097.apk
+            adb install -r /tmp/lana-delivery/LANA-GPT-1099.apk
+            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1099 '
             adb shell am start -W -n ai.dreibus.lanalive.stablevoice/ai.dreibus.lanalive.MainActivity | grep -F 'Status: ok'
             adb shell input keyevent 82
             adb shell wm density 240
@@ -159,12 +159,35 @@ jobs:
             adb pull /sdcard/lana-narrow.png /tmp/lana-delivery/lana-narrow.png
             adb shell wm size reset
             adb shell wm density reset
-            adb install -r /tmp/lana-delivery/LANA-ROLLBACK-1098.apk
-            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1098 '
+            adb install -r /tmp/lana-delivery/LANA-ROLLBACK-1100.apk
+            adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1100 '
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: LANA-1097-VISUAL-AND-ROLLBACK
+          name: LANA-1099-VISUAL-AND-ROLLBACK
           path: /tmp/lana-delivery/
           if-no-files-found: error
           retention-days: 14
+  publish-download:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: LANA-1099-VISUAL-AND-ROLLBACK
+          path: /tmp/lana-delivery
+      - name: Publish the verified APK download
+        run: |
+          set -euo pipefail
+          cd /tmp/lana-delivery
+          sha256sum -c SHA256SUMS.txt
+          gh release create lana-preview-1099 LANA-GPT-1099.apk lana-wide.png lana-narrow.png \
+            --target "$GITHUB_SHA" --title 'Лана 1099 — экран разговора' --prerelease --latest=false \
+            --notes 'Подписанный APK для ручной установки поверх Ланы 1097. Установка проверена на Android-эмуляторе.'
+          curl -fsSL --retry 4 https://github.com/sdamlics-hash/lana-live/releases/download/lana-preview-1099/LANA-GPT-1099.apk -o /tmp/lana-public.apk
+          cmp LANA-GPT-1099.apk /tmp/lana-public.apk

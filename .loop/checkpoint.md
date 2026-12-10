@@ -16,3 +16,6 @@ Recovered full-size first GIF frame was encoded to 506x508 JPEG (SHA-256 d49b2e7
 
 ## LANA 1097 visual refresh
 Isolated from 0292c29 (1095). Local Android source generation and identity preparation completed. The signed workflow is configured to produce 1097 and a 1098 rollback to 1095. Await emulator evidence and keep the stable release channel separate from the candidate.
+
+## 1099 tablet layout
+Baseline 1097. Candidate 1099, rollback 1100. Await signed installation and screenshots to verify the layout.

@@ -52,6 +52,12 @@ internal class LanaPresenceView(context: Context) : View(context) {
     }
     private val roadMeasure = PathMeasure()
     private val sparkPosition = FloatArray(2)
+    private val chestLettering = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(255, 216, 147)
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setShadowLayer(2f, 0f, 1f, Color.BLACK)
+    }
     private val portraitPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private fun drawPortrait(canvas: Canvas, frame: RectF, image: Bitmap?) {
         if (image == null) return
@@ -123,8 +129,8 @@ internal class LanaPresenceView(context: Context) : View(context) {
         val density=resources.displayMetrics.density
         val w=width.toFloat()
         val h=height.toFloat()
-        val targetWidth=min(w*.53f,h*.40f)
-        val frame=RectF((w-targetWidth)/2f,h*.42f,(w+targetWidth)/2f,h*.42f+targetWidth)
+        val targetWidth = min(w * .58f, h * .53f)
+        val frame = RectF((w - targetWidth) / 2f, h * .325f, (w + targetWidth) / 2f, h * .325f + targetWidth)
         val orbit=Paint(Paint.ANTI_ALIAS_FLAG)
         orbit.shader=LinearGradient(0f,0f,w,h,intArrayOf(Color.rgb(8,10,16),Color.rgb(29,23,26),Color.rgb(8,10,16)),null,Shader.TileMode.CLAMP)
         canvas.drawRoundRect(RectF(0f,0f,w,h),18*density,18*density,orbit)
@@ -157,10 +163,10 @@ internal class LanaPresenceView(context: Context) : View(context) {
             orbit.textSize=min(11f*resources.displayMetrics.scaledDensity,w*.036f)
             canvas.drawText(status,x,y+radius+32*density,orbit)
         }
-        val span = min(w * .34f, 260 * density)
-        val nodeY = h * .135f
+        val span = w * if (w >= h * 1.8f) .37f else .34f
+        val nodeY = h * .116f
         val colors = listOf(Color.rgb(70, 165, 255), Color.rgb(246, 165, 70), Color.rgb(169, 113, 243))
-        val names = listOf("GPT", "Claude", "Gemini")
+        val names = listOf("ChatGPT", "Claude", "Gemini")
         val statuses = listOf("Не проверено", "Не подключён", "Не подключён")
         val gold = Color.rgb(245, 181, 78)
         for (i in names.indices) {
@@ -207,6 +213,8 @@ internal class LanaPresenceView(context: Context) : View(context) {
             }
         }
         drawPortrait(canvas, frame, lanaPortrait)
+        chestLettering.textSize = frame.width() * .066f
+        canvas.drawText("AI Lana", frame.centerX(), frame.top + frame.height() * .865f, chestLettering)
         orbit.color=Color.rgb(188,151,255)
         orbit.textAlign=Paint.Align.CENTER
         orbit.textSize=14f*resources.displayMetrics.scaledDensity
@@ -225,7 +233,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
         strokePaint.strokeWidth=if(animated) 3.2f else 1.7f
         canvas.drawCircle(frame.centerX(),frame.centerY(),frame.width()/2f,strokePaint)
         val feedbackY = min(frame.bottom + height*.045f, height*.85f)
-        drawVoiceActivity(canvas,width/2f,feedbackY,min(height*.026f,16f*resources.displayMetrics.density))
+        drawVoiceActivity(canvas,frame.right+18*density,feedbackY,min(height*.026f,16f*resources.displayMetrics.density))
         strokePaint.style=Paint.Style.FILL
         strokePaint.typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)
         strokePaint.textAlign=Paint.Align.CENTER

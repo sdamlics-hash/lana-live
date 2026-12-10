@@ -24,3 +24,6 @@ PENDING: Android CI and real Samsung storage/voice acceptance. No VM, Claude/Man
 # LANA 1097 build log
 
 Generated the Android source from the repository ZIP and applied version 1097 with the existing package ID. Bundled four local WebP drawables, replaced the placeholder assistant faces, and moved decorative two-way sparks onto the roads while preserving separate connection feedback.
+
+## 1099
+Removed three redundant header elements, made the updater compact, and gave the presence panel more space. Kept the assistant assets and drew the small costume lettering within Lana's portrait.

@@ -573,7 +573,7 @@ class LanaConnectionCipherTest {
     workspace.write_text(ws)
     s=one(s, '        status = findViewById(R.id.statusText)', '''        status = findViewById(R.id.statusText)
         val presence = LanaPresenceView(this)
-        val presenceHeight = (resources.configuration.screenHeightDp * .52f).coerceIn(250f, 355f)
+        val presenceHeight = (resources.configuration.screenHeightDp * .64f).coerceIn(300f, 440f)
         (status.parent as? android.widget.LinearLayout)?.let { parent ->
             parent.addView(presence, parent.indexOfChild(status), android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT, (presenceHeight * resources.displayMetrics.density).toInt()))
@@ -711,6 +711,11 @@ class LanaConnectionCipherTest {
         if tag=='Button':
             node.set(A+'backgroundTint','#392B25')
             node.set(A+'textColor','#F4D398')
+    redundant_headers = {'DREIBUS AI · ЛАНА', 'LANA', 'Твой голос. Твои решения. Твоя команда.'}
+    dialogue = tree.getroot().find('LinearLayout')
+    for node in list(dialogue):
+        if node.tag == 'TextView' and node.get(A+'text') in redundant_headers:
+            dialogue.remove(node)
     tree.getroot().set(A+'background','#100E15')
     tree.write(layout,encoding='unicode')
     return out
