@@ -94,3 +94,5 @@ The Memory screen opens a dedicated “Проект Лана” folder with “�
 
 ## 1115
 GOLD medallion opens a read-only report selector and displays the report timestamp and separate role counts. The animation travels from GOLD to Lana after a real V25 DEMO report has been read and validated. No background network connection is configured. Local generated-source checks and the parser tests passed; the activity and Android document-provider flow still need device verification.
+
+Samsung 1111 screenshot showed that local Qwen had misdirected a compliment back to the speaker. Added a fast local reply for the exact rapport phrases and clarified speaker roles for model-generated answers. All 18 offline-core tests passed. 1115 branch also has a signing and release workflow, pending its separate publication.
