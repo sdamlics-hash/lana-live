@@ -62,7 +62,7 @@ internal class LanaLocalInference(context: Context) {
                             if (it.role == "user") Message.user(it.content) else Message.model(it.content)
                         }
                         val c=opened.createConversation(ConversationConfig(systemInstruction=Contents.of(
-                            "Ты LANA, локальный помощник. Отвечай кратко на русском. Реагируй на последнюю реплику по смыслу, даже если это не вопрос. Если обращаются к тебе, отвечай от первого лица. Не повторяй слова собеседника и не угадывай его имя. Не выдумывай доступ к интернету или выполненные действия."
+                            "Ты LANA, локальный помощник. Говори по-русски, коротко и тепло, как в живом разговоре. Сразу отвечай по смыслу последней реплики. Если смысл неясен, задай один конкретный вопрос. Если обращаются к тебе, отвечай от первого лица. Не повторяй слова собеседника и не угадывай его имя. Не выдумывай доступ к интернету или выполненные действия."
                         ), initialMessages = history))
                         conversation=c;activeConversation=c;activeId=id
                         val reply=StringBuilder()

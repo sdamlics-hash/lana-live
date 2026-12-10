@@ -25,7 +25,7 @@ internal class LanaOfflineCore(private val clock: Clock = Clock.systemDefaultZon
             return left.add(right).stripTrailingZeros().toPlainString().replace('.', ',') + "."
         }
         if (ambiguousNumber.matches(calculation)) {
-            return "Уточни, пожалуйста: это десятичное число или два числа со знаком действия?"
+            return "Ты имеешь в виду одно число или два числа? Если два, скажи, какое действие нужно."
         }
 
         val q = spoken
@@ -41,9 +41,9 @@ internal class LanaOfflineCore(private val clock: Clock = Clock.systemDefaultZon
                 "По часам планшета сейчас " + now.format(DateTimeFormatter.ofPattern("HH:mm")) + "."
             "какая сегодня дата", "какое сегодня число", "какой сегодня день" ->
                 "Сегодня " + now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM uuuu",Locale.forLanguageTag("ru"))) + "."
-            "ты тут", "ты здесь", "ты меня слышишь", "ты слышишь меня", "где ты пропадаешь", "привет", "доброе утро", "добрый день", "добрый вечер", "здравствуй", "здравствуйте" -> "Я на связи."
+            "ты тут", "ты здесь", "где ты пропадаешь", "привет", "доброе утро", "добрый день", "добрый вечер", "здравствуй", "здравствуйте" -> "Я на связи."
             "спасибо", "ясно спасибо", "понятно спасибо", "хорошо спасибо" -> "Пожалуйста."
-            "слышишь меня", "меня слышишь" -> "Слышу тебя."
+            "ты меня слышишь", "ты слышишь меня", "слышишь меня", "меня слышишь", "слышишь" -> "Да, слышу тебя."
             "ты красивая", "ты очень красивая", "какая ты красивая" -> "Спасибо, приятно слышать."
             "ты молодец", "молодец", "хорошо получилось" -> "Спасибо. Рада, что получилось."
             "как дела", "как твои дела", "как твои дела сегодня", "как твое настроение" -> "Я на связи. Работаю в локальном режиме."
@@ -61,7 +61,7 @@ internal class LanaOfflineCore(private val clock: Clock = Clock.systemDefaultZon
     }
     companion object {
         const val NEED_MODEL = "Для свободного разговора нужна локальная нейросеть. Она ещё не подключена. В облако ничего не отправлено."
-        const val REPHRASE = "Не смогла ответить по смыслу. Скажи, пожалуйста, чуть иначе."
+        const val REPHRASE = "Я не уверена, что поняла. Можешь сказать чуть иначе?"
         fun boundedHistory(turns: List<LanaLegacyTurn>): List<LanaLegacyTurn> =
             turns.takeLast(4).chunked(2)
                 .filter { it.size == 2 && it[0].role == "user" && it[1].role == "assistant" &&

@@ -15,7 +15,7 @@ class LanaOfflineCoreTest {
     @Test fun conversationStatus() { assertTrue(core.answer("Как твои дела сегодня").contains("локальном")) }
     @Test fun samsungAcknowledgmentUsesALocalReply() {
         assertEquals("Пожалуйста.", core.answer("Ясно, спасибо."))
-        assertEquals("Слышу тебя.", core.answer("Ладно, слышишь меня?"))
+        assertEquals("Да, слышу тебя.", core.answer("Ладно, слышишь меня?"))
         assertEquals(LanaOfflineCore.NEED_MODEL, core.answer("Спасибо, а почему небо голубое?"))
     }
 
@@ -28,7 +28,7 @@ class LanaOfflineCoreTest {
     @Test fun addsOnlyExplicitOperandsAndClarifiesAmbiguousRecognition() {
         assertEquals("10.", core.answer("Сколько будет 5 плюс 5?"))
         assertEquals("7,5.", core.answer("Лана, 5,5 + 2 сколько будет?"))
-        assertTrue(core.answer("5,5 сколько будет?").startsWith("Уточни"))
+        assertTrue(core.answer("5,5 сколько будет?").contains("одно число или два"))
         assertEquals(LanaOfflineCore.NEED_MODEL, core.answer("Объясни, что значит 5,5."))
     }
 
@@ -44,7 +44,7 @@ class LanaOfflineCoreTest {
         for (prefix in prefixes) for (mark in marks) {
             assertTrue(core.answer(prefix + "приятно, сколько время" + mark).contains("09:38"))
             checked++
-            assertEquals("Я на связи.", core.answer(prefix + "ты меня слышишь" + mark))
+            assertEquals("Да, слышу тебя.", core.answer(prefix + "ты меня слышишь" + mark))
             checked++
             assertTrue(core.answer(prefix + "повторяешь всё за мной да" + mark).startsWith("Поняла"))
             checked++
