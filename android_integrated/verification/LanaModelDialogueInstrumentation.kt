@@ -45,6 +45,21 @@ class LanaModelDialogueInstrumentation : Instrumentation() {
                 val description = scene.contentDescription.toString()
                 check(scene.isShown && description.contains(LanaPresenceView.GOLD_TEAM) &&
                     description.contains(LanaPresenceView.GOLD_DISCONNECTED))
+
+                fun buttonFor(value: String, kind: Int): Button {
+                    val buttons = arrayListOf<View>()
+                    launched.window.decorView.findViewsWithText(buttons, value, kind)
+                    return buttons.filterIsInstance<Button>().single()
+                }
+                check(buttonFor("workspace_tab_2", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick())
+                check(buttonFor("Проект Лана", View.FIND_VIEWS_WITH_TEXT).performClick())
+                check(buttonFor("План работы", View.FIND_VIEWS_WITH_TEXT).performClick())
+                val displayed = arrayListOf<View>()
+                launched.window.decorView.findViewsWithText(displayed, "Голос на Samsung", View.FIND_VIEWS_WITH_TEXT)
+                check(displayed.any { it.isShown })
+                val archivedPlan = java.io.File(launched.filesDir, "project_lana/plan.txt")
+                check(archivedPlan.readText().contains("GOLD Trading"))
+                check(buttonFor("workspace_tab_0", View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION).performClick())
             }
             runOnMainSync { model = LanaLocalInference(targetContext) }
             val inference = checkNotNull(model)
