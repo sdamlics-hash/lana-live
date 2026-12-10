@@ -80,3 +80,6 @@ Baseline signed 1109. Replace the wedge artwork with a photo-like rectangular bu
 
 ## 1113 Lana project folder
 Use 1111 as the baseline. Add “Проект Лана” to the Memory screen, containing a separate “План работы” document with the agreed steps. Keep the document available offline and preserve existing notes. Installation verification will be done separately from the 1111 release.
+
+## 1115 read-only GOLD report on the tablet
+Base 1113. Use a user-selected GOLD V25 DEMO report as the first verified source. Display timestamp and role counts without retaining account, market signal or order information. Animate an incoming spark only after parsing a real report. Keep a persistent document grant when the Android provider permits it. Network delivery and trading operations are outside this task.

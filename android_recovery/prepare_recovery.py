@@ -8,9 +8,10 @@ tests=out/'app/src/test/java/ai/dreibus/lanalive'
 drawable = out/'app/src/main/res/drawable'
 drawable.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(ROOT/'android_star/res/lana_gold_ingot.webp', drawable/'lana_gold_ingot.webp')
-for name in ('LanaOfflineSetupPolicy.kt','LanaOfflineSpeechSetup.kt','LanaUpdater.kt'):
+for name in ('LanaOfflineSetupPolicy.kt','LanaOfflineSpeechSetup.kt','LanaUpdater.kt','LanaGoldReport.kt','LanaGoldReportController.kt'):
     shutil.copyfile(ROOT/'android_recovery'/name,src/name)
 shutil.copyfile(ROOT/'android_recovery/LanaOfflineSetupPolicyTest.kt',tests/'LanaOfflineSetupPolicyTest.kt')
+shutil.copyfile(ROOT/'android_recovery/LanaGoldReportTest.kt', tests/'LanaGoldReportTest.kt')
 def replace(s,old,new):
     assert s.count(old)==1, 'Unexpected anchor: '+old[:100]
     return s.replace(old,new)
@@ -43,6 +44,12 @@ for file in (src/'LanaUpdateManifest.kt', tests/'LanaUpdateManifestTest.kt'):
     file.write_text(file.read_text().replace('lana-stable-', 'lana-offline-').replace('LANA-STABLE-VOICE', 'LANA-OFFLINE'))
 
 p=src/'MainActivity.kt';s=p.read_text()
+s=replace(s, '    private lateinit var lanaUpdater: LanaUpdater',
+    '    private lateinit var lanaUpdater: LanaUpdater\n    private lateinit var goldReport: LanaGoldReportController')
+s=replace(s, '        val presence = LanaPresenceView(this)',
+    '        val presence = LanaPresenceView(this)\n        goldReport = LanaGoldReportController(this)\n        goldReport.attach(presence)')
+s=replace(s, '        super.onDestroy()', '        if (::goldReport.isInitialized) goldReport.close()\n        super.onDestroy()')
+
 # The update permission must not reactivate legacy server checks or screen uploads.
 a=s.index('    private val capturePermission =')
 b=s.index('    override fun onCreate',a)

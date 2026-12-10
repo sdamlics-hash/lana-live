@@ -19,6 +19,41 @@ internal class LanaPresenceView(context: Context) : View(context) {
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var phase = 0f
     private var state = "Готова"
+    private var goldStatus = GOLD_DISCONNECTED
+    private var goldReceivedAt: Long? = null
+    private val goldBounds = RectF()
+    var onGoldClick: (() -> Unit)? = null
+        set(value) {
+            field = value
+            isClickable = value != null
+            isFocusable = value != null
+        }
+
+    fun setGoldStatus(value: String, received: Boolean = false) {
+        goldStatus = value
+        goldReceivedAt = if (received) android.os.SystemClock.elapsedRealtime() else null
+        describeScene()
+        invalidate()
+    }
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN &&
+            !goldBounds.contains(event.x, event.y)) return false
+        return super.onTouchEvent(event)
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        val open = onGoldClick ?: return false
+        open()
+        return true
+    }
+
+    private fun describeScene() {
+        contentDescription = "LANA: $state. Локальный разговор. Облачные помощники недоступны офлайн. " +
+            "Obsidian: макет памяти. $GOLD_NAME, $GOLD_TEAM: $goldStatus."
+    }
+
 
     private val animated get() = state in setOf("Слушаю", "Думаю", "Отвечаю")
     private val animator = ValueAnimator.ofFloat(0f,1f).apply {
@@ -35,7 +70,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
             value.contains("остановлен",true) -> "Остановлена"
             else -> value.take(40)
         }
-        contentDescription="LANA: $state. Локальный разговор. Облачные помощники недоступны офлайн. Obsidian: макет памяти. $GOLD_NAME, $GOLD_TEAM: $GOLD_DISCONNECTED."
+        describeScene()
         manageMotion(); invalidate()
     }
     private fun manageMotion() {
@@ -226,6 +261,16 @@ internal class LanaPresenceView(context: Context) : View(context) {
             cubicTo(goldX - goldRadius - slotWidth * .19f, goldY, goldEndX + slotWidth * .2f, goldEndY, goldEndX, goldEndY)
         }
         drawRoad(goldRoad)
+        val elapsed = goldReceivedAt?.let { android.os.SystemClock.elapsedRealtime() - it }
+        if (elapsed != null && elapsed in 0L..1400L) {
+            roadMeasure.setPath(goldRoad, false)
+            val fraction = elapsed / 1400f
+            if (roadMeasure.getPosTan(fraction * roadMeasure.length, sparkPosition, null)) {
+                drawStar(canvas, sparkPosition[0], sparkPosition[1], 4 * density, gold, orbit)
+            }
+        }
+        goldBounds.set(goldX - slotWidth / 2, goldY - goldRadius - 4 * density,
+            goldX + slotWidth / 2, goldY + goldRadius + 45 * density)
         orbit.color = Color.rgb(45, 33, 17)
         canvas.drawCircle(goldX, goldY, goldRadius, orbit)
 
@@ -254,7 +299,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
         label(GOLD_NAME, goldX, goldY + goldRadius + 16 * density, 14f, gold)
         orbit.typeface = Typeface.DEFAULT
         label(GOLD_TEAM, goldX, goldY + goldRadius + 28 * density, 11f, Color.rgb(235, 218, 180))
-        label(GOLD_DISCONNECTED, goldX, goldY + goldRadius + 40 * density, 10f, Color.rgb(216, 209, 205))
+        label(goldStatus, goldX, goldY + goldRadius + 40 * density, 10f, Color.rgb(216, 209, 205))
 
         stars(frame.centerX(), frame.centerY(), targetWidth * .53f, gold, 14)
         drawPortrait(canvas, frame, lanaPortrait)

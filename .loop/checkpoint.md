@@ -91,3 +91,6 @@ Matched the Samsung screenshots to two changes: a rectangular gold bullion bar w
 
 ## 1113
 The Memory screen opens a dedicated “Проект Лана” folder with “План работы”. The document is bundled and copied to app-private storage on first open, without altering the existing notes store. Generated Android source and two targeted tests passed. Signed release still pending.
+
+## 1115
+GOLD medallion opens a read-only report selector and displays the report timestamp and separate role counts. The animation travels from GOLD to Lana after a real V25 DEMO report has been read and validated. No background network connection is configured. Local generated-source checks and the parser tests passed; the activity and Android document-provider flow still need device verification.
