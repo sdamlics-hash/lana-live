@@ -56,6 +56,9 @@ class LanaModelDialogueInstrumentation : Instrumentation() {
                         .any { it.isShown && it.text.contains("Голос на Samsung") }) { "Plan was not displayed" }
                     val archivedPlan = java.io.File(launched.filesDir, "project_lana/plan.txt")
                     check(archivedPlan.readText().contains("GOLD Trading"))
+                    val reply = LanaOfflineCore(projectPlan = { LanaProjectPlan.shortAnswer(launched) })
+                        .answer("Напомни план работы над Ланой")
+                    check(reply.startsWith("Наш план:") && reply.contains("GOLD Trading"))
                 }
             }
             checkNotNull(result).getOrThrow()

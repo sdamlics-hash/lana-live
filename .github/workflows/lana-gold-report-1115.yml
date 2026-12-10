@@ -29,7 +29,7 @@ jobs:
       - name: Generate offline candidate and 1113 rollback
         run: |
           python android_recovery/prepare_recovery.py /tmp/lana-install
-          git worktree add --detach /tmp/lana-baseline 80a0fb6
+          git worktree add --detach /tmp/lana-baseline 0686424e1c5ae4914e681fbd3ff7555a222cac52
           (cd /tmp/lana-baseline && python android_recovery/prepare_recovery.py /tmp/lana-rollback)
           python android_delivery/prepare_identity.py /tmp/lana-install 1115
           python android_delivery/prepare_identity.py /tmp/lana-rollback 1116
