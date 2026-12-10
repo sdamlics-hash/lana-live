@@ -31,6 +31,13 @@ class LanaModelDialogueInstrumentation : Instrumentation() {
                 val updater = matches.filterIsInstance<Button>().single()
                 check(updater.isShown && updater.isClickable && updater.text.toString() == "↻")
                 check(updater.background is android.graphics.drawable.InsetDrawable)
+                matches.clear()
+                launched.window.decorView.findViewsWithText(matches, LanaPresenceView.GOLD_NAME,
+                    View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                val scene = matches.filterIsInstance<LanaPresenceView>().single()
+                val description = scene.contentDescription.toString()
+                check(scene.isShown && description.contains(LanaPresenceView.GOLD_TEAM) &&
+                    description.contains(LanaPresenceView.GOLD_DISCONNECTED))
             }
             runOnMainSync { model = LanaLocalInference(targetContext) }
             val inference = checkNotNull(model)

@@ -65,3 +65,6 @@ Base 447a5f0 (signed offline 1071). Carry over the approved portraits and compac
 
 ## 1103 updater and voice readiness
 Baseline 30b79b2 (signed 1101). Separate update into a compact green circular control on the far left and restore the conversation tab. Preserve manual APK selection. Surface a specific error if the on-device recognizer is missing and help users find voice settings when local TTS is unavailable. Verify signed installation over 1101 and direct download. Rollback 1104 restores 1101.
+
+## 1105 Gold Trading panel
+Baseline 8378022 (signed 1103). Add a fourth medallion at the right of the conversation scene with the labels GOLD Trading and 12 апостолов and a distinct link to Lana. Show the real disconnected state of the offline build. Verify the four nodes at tablet and split-screen widths and preserve the signed update path. A live read-only event source is a separate dependency; the GOLD production service remains outside this change.

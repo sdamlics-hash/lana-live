@@ -74,3 +74,6 @@ Samsung 1099 screenshots confirm the date appeared as text after on-device recog
 
 ## 1103
 Green update circle lives separately on the far left; the conversation tab is back. Android source generation and three targeted tests passed. The signed workflow checks installation over 1101, the update control, and Qwen in airplane mode, then publishes the direct APK and updates the offline manifest.
+
+## 1105
+Added the fourth GOLD Trading medallion and a distinct inactive link. No read-only event feed has been identified in this Android repository, so the node reports disconnected. Generated Android source and three targeted tests passed. Signed build and wide/narrow capture remain CI checks.

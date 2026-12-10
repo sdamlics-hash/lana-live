@@ -10,6 +10,12 @@ import kotlin.math.min
  * never downloaded at runtime. Voice-state animation is only visual feedback.
  */
 internal class LanaPresenceView(context: Context) : View(context) {
+    companion object {
+        const val GOLD_NAME = "GOLD Trading"
+        const val GOLD_TEAM = "12 апостолов"
+        const val GOLD_DISCONNECTED = "Не подключён"
+    }
+
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var phase = 0f
     private var state = "Готова"
@@ -29,7 +35,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
             value.contains("остановлен",true) -> "Остановлена"
             else -> value.take(40)
         }
-        contentDescription="LANA: $state. Локальный разговор. Облачные помощники недоступны офлайн. Obsidian: макет памяти."
+        contentDescription="LANA: $state. Локальный разговор. Облачные помощники недоступны офлайн. Obsidian: макет памяти. $GOLD_NAME, $GOLD_TEAM: $GOLD_DISCONNECTED."
         manageMotion(); invalidate()
     }
     private fun manageMotion() {
@@ -150,27 +156,32 @@ internal class LanaPresenceView(context: Context) : View(context) {
                 canvas.drawCircle(x+kotlin.math.cos(angle).toFloat()*r,y+kotlin.math.sin(angle).toFloat()*r,2f*density,orbit)
             }
         }
-        val radius = min(w * .095f, h * .10f)
+        val radius = min(w * .091f, h * .10f)
+        val nodeY = maxOf(radius + 7 * density, h * .116f)
+        val slotWidth = w / 4
+        fun label(value: String, x: Float, y: Float, size: Float, color: Int) {
+            orbit.textAlign = Paint.Align.CENTER
+            orbit.textSize = size * resources.displayMetrics.scaledDensity
+            val measured = orbit.measureText(value)
+            val limit = slotWidth - 8 * density
+            if (measured > limit && limit > 0) orbit.textSize *= limit / measured
+            orbit.color = color
+            canvas.drawText(value, x, y, orbit)
+        }
         fun node(x: Float, y: Float, name: String, image: Bitmap?, tint: Int, status: String) {
             stars(x, y, radius + 3 * density, tint, 6)
             drawPortrait(canvas, RectF(x - radius, y - radius, x + radius, y + radius), image)
-            orbit.textAlign = Paint.Align.CENTER
             orbit.typeface = Typeface.DEFAULT_BOLD
-            orbit.color=Color.rgb(235,231,225)
-            orbit.textSize=min(15f*resources.displayMetrics.scaledDensity,w*.047f)
-            canvas.drawText(name,x,y+radius+18*density,orbit)
-            orbit.typeface=Typeface.DEFAULT
-            orbit.textSize=min(11f*resources.displayMetrics.scaledDensity,w*.036f)
-            canvas.drawText(status,x,y+radius+32*density,orbit)
+            label(name, x, y + radius + 16 * density, 15f, Color.rgb(235, 231, 225))
+            orbit.typeface = Typeface.DEFAULT
+            label(status, x, y + radius + 29 * density, 11f, Color.rgb(216, 209, 205))
         }
-        val span = w * if (w >= h * 1.8f) .37f else .34f
-        val nodeY = h * .116f
         val colors = listOf(Color.rgb(70, 165, 255), Color.rgb(246, 165, 70), Color.rgb(169, 113, 243))
         val names = listOf("ChatGPT", "Claude", "Gemini")
         val statuses = List(names.size) { "Офлайн" }
         val gold = Color.rgb(245, 181, 78)
         for (i in names.indices) {
-            val x = w / 2 + (i - 1) * span
+            val x = (i + .5f) * slotWidth
             val startY = nodeY + radius + 35 * density
             val endX = frame.centerX() + (i - 1) * targetWidth * .38f
             val endY = frame.top + targetWidth * .19f
@@ -198,6 +209,44 @@ internal class LanaPresenceView(context: Context) : View(context) {
             }
             node(x, nodeY, names[i], assistantPortraits[i], colors[i], statuses[i])
         }
+        val goldX = slotWidth * 3.5f
+        val goldStartY = nodeY + radius + 42 * density
+        val goldEndX = frame.right - targetWidth * .04f
+        val goldEndY = frame.centerY()
+        val goldRoad = Path().apply {
+            moveTo(goldX, goldStartY)
+            cubicTo(goldX, goldEndY, goldEndX + slotWidth * .35f, goldEndY, goldEndX, goldEndY)
+        }
+        // A quiet, dashed link indicates that there is no GOLD feed in this offline build.
+        orbit.style = Paint.Style.STROKE
+        orbit.strokeWidth = 1.5f * density
+        orbit.color = Color.argb(150, 214, 164, 64)
+        orbit.pathEffect = DashPathEffect(floatArrayOf(5 * density, 4 * density), 0f)
+        canvas.drawPath(goldRoad, orbit)
+        orbit.pathEffect = null
+        orbit.style = Paint.Style.FILL
+        orbit.color = Color.rgb(45, 33, 17)
+        canvas.drawCircle(goldX, nodeY, radius, orbit)
+
+        orbit.style = Paint.Style.STROKE
+        orbit.strokeWidth = 1.5f * density
+        orbit.color = gold
+        canvas.drawCircle(goldX, nodeY, radius, orbit)
+        canvas.drawCircle(goldX, nodeY, radius * .72f, orbit)
+        orbit.style = Paint.Style.FILL
+        for (marker in 0 until 12) {
+            val angle = marker * Math.PI / 6
+            val x = goldX + kotlin.math.cos(angle).toFloat() * radius * .86f
+            val y = nodeY + kotlin.math.sin(angle).toFloat() * radius * .86f
+            canvas.drawCircle(x, y, maxOf(1f, 1.5f * density), orbit)
+        }
+        orbit.typeface = Typeface.DEFAULT_BOLD
+        label("12", goldX, nodeY + radius * .28f, min(22f, radius / resources.displayMetrics.scaledDensity), gold)
+        label(GOLD_NAME, goldX, nodeY + radius + 16 * density, 14f, gold)
+        orbit.typeface = Typeface.DEFAULT
+        label(GOLD_TEAM, goldX, nodeY + radius + 28 * density, 11f, Color.rgb(235, 218, 180))
+        label(GOLD_DISCONNECTED, goldX, nodeY + radius + 40 * density, 10f, Color.rgb(216, 209, 205))
+
         stars(frame.centerX(), frame.centerY(), targetWidth * .53f, gold, 14)
         drawPortrait(canvas, frame, lanaPortrait)
         chestLettering.textSize = frame.width() * .066f
