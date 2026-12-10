@@ -10,7 +10,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   verify:
-    needs: verify-local-model
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -27,10 +26,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Generate GPT candidate and 1099 rollback
+      - name: Generate offline candidate and 1099 rollback
         run: |
           python android_recovery/prepare_recovery.py /tmp/lana-install
-          git worktree add --detach /tmp/lana-baseline a559014
+          git worktree add --detach /tmp/lana-baseline a55901438ad8b75fef2782700320137d0d83025e
           (cd /tmp/lana-baseline && python android_speech/patch_v44.py LANA_V3_3_ANDROID_APP_SOURCE.zip /tmp/lana-rollback)
           python android_delivery/prepare_identity.py /tmp/lana-install 1101
           python android_delivery/prepare_identity.py /tmp/lana-rollback 1102
@@ -219,3 +218,26 @@ jobs:
             test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
             adb shell am instrument -w ai.dreibus.lanalive.voicepreview.test/ai.dreibus.lanalive.LanaModelDialogueInstrumentation | tee /tmp/lana-instrumentation.txt
             grep -q LANA_REAL_MODEL_OK /tmp/lana-instrumentation.txt
+  publish-download:
+    needs: [verify, verify-local-model]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: LANA-1101-VISUAL-AND-ROLLBACK
+          path: /tmp/lana-delivery
+      - name: Publish the verified APK download
+        run: |
+          set -euo pipefail
+          cd /tmp/lana-delivery
+          sha256sum -c SHA256SUMS.txt
+          gh release create lana-preview-1101 LANA-OFFLINE-1101.apk LANA-ROLLBACK-1102.apk lana-wide.png lana-narrow.png \
+            --target "$GITHUB_SHA" --title 'Лана 1101 — офлайн-разговор' --prerelease --latest=false \
+            --notes 'Подписанный APK для ручной установки поверх Ланы 1099. Локальная модель и установка проверены на Android-эмуляторе. Микрофон и озвучку на Samsung нужно проверить отдельно.'
+          curl -fsSL --retry 4 https://github.com/sdamlics-hash/lana-live/releases/download/lana-preview-1101/LANA-OFFLINE-1101.apk -o /tmp/lana-public.apk
+          cmp LANA-OFFLINE-1101.apk /tmp/lana-public.apk
