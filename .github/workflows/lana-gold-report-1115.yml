@@ -271,7 +271,7 @@ jobs:
           branch=lana-offline-channel
           current=$(gh api "$endpoint?ref=$branch")
           jq -er .content <<< "$current" | base64 -d | jq -e '.versionCode < 1115'
-          gh api --method PUT "$endpoint" -f branch="$branch" -f sha="$(jq -er .sha <<< "$current")" \
+          published_commit=$(gh api --method PUT "$endpoint" -f branch="$branch" -f sha="$(jq -er .sha <<< "$current")" \
             -f message="Publish signed Lana 1115 to the offline update channel" \
-            -f content="$(base64 -w0 lana-update.json)" --silent
-          gh api "$endpoint?ref=$branch" --jq .content | base64 -d | cmp lana-update.json -
+            -f content="$(base64 -w0 lana-update.json)" --jq .commit.sha)
+          gh api "$endpoint?ref=$published_commit" --jq .content | base64 -d | cmp lana-update.json -
