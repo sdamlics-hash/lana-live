@@ -1,0 +1,48 @@
+name: Publish signed Lana 1097
+on:
+  push:
+    branches: [release/lana-1097-publish]
+    paths: [.github/workflows/lana-publish-1097.yml]
+permissions:
+  actions: read
+  contents: write
+concurrency: lana-stable-release
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Retrieve and verify the signed candidate
+        run: |
+          set -euo pipefail
+          gh run download 48633319439 --name LANA-1097-VISUAL-AND-ROLLBACK --dir /tmp/lana
+          cd /tmp/lana
+          echo '00baa7237531dada6d7386d87ead3ef2c2f4d20f4a5252602b5522604ddb77ed  LANA-GPT-1097.apk' | sha256sum -c -
+          mv LANA-GPT-1097.apk LANA-STABLE-VOICE.apk
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          apk = Path("LANA-STABLE-VOICE.apk")
+          Path("lana-update.json").write_text(json.dumps({
+              "schema": 1,
+              "package": "ai.dreibus.lanalive.stablevoice",
+              "versionCode": 1097,
+              "size": apk.stat().st_size,
+              "sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
+              "apkUrl": "https://github.com/sdamlics-hash/lana-live/releases/download/lana-stable-1097/LANA-STABLE-VOICE.apk",
+          }, indent=2) + "\n")
+          PY
+      - name: Upload to the draft and publish
+        run: |
+          set -euo pipefail
+          tag=lana-stable-1097
+          gh release view "$tag" --json isDraft --jq '.isDraft' | grep -Fx true
+          gh release upload "$tag" /tmp/lana/LANA-STABLE-VOICE.apk /tmp/lana/lana-update.json --clobber
+          gh release edit "$tag" --draft=false --latest
+          curl -fsSL --retry 4 https://github.com/sdamlics-hash/lana-live/releases/latest/download/lana-update.json -o /tmp/public-update.json
+          cmp /tmp/lana/lana-update.json /tmp/public-update.json
+          curl -fsSL --retry 4 https://github.com/sdamlics-hash/lana-live/releases/download/lana-stable-1097/LANA-STABLE-VOICE.apk -o /tmp/public-lana.apk
+          cmp /tmp/lana/LANA-STABLE-VOICE.apk /tmp/public-lana.apk
