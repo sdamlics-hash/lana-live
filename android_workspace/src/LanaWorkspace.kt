@@ -3,9 +3,11 @@ package ai.dreibus.lanalive
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Color
+import android.util.AtomicFile
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -74,10 +76,47 @@ internal class LanaWorkspace(private val activity: Activity) {
             .setMessage("Запись будет удалена из памяти этого приложения.")
             .setNegativeButton("Отмена", null).setPositiveButton("Удалить") { _, _ -> action() }.show()
     }
+    private fun showProjectPlan() {
+        val content = runCatching {
+            val relativePath = "project_lana/plan.txt"
+            val target = File(activity.filesDir, relativePath)
+            val plan = AtomicFile(target)
+            if (!target.isFile) {
+                val bundled = activity.assets.open(relativePath).use { it.readBytes() }
+                val output = plan.startWrite()
+                try {
+                    output.write(bundled)
+                    plan.finishWrite(output)
+                } catch (error: Exception) {
+                    plan.failWrite(output)
+                    throw error
+                }
+            }
+            plan.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }.getOrElse {
+            notice("Не удалось открыть план работы.")
+            return
+        }
+        AlertDialog.Builder(activity)
+            .setTitle("План работы")
+            .setMessage(content)
+            .setPositiveButton("Закрыть", null)
+            .show()
+    }
+
+    private fun showProjectFolder() {
+        AlertDialog.Builder(activity)
+            .setTitle("Проект Лана")
+            .setItems(arrayOf("План работы")) { _, _ -> showProjectPlan() }
+            .setNegativeButton("Назад", null)
+            .show()
+    }
+
     private fun renderRecords(taskMode: Boolean) {
         val panel = if (taskMode) tasksPanel else notesPanel
         panel.removeAllViews()
         panel.addView(text(if (taskMode) "Твои задачи" else "Память Ланы", 24f))
+        if (!taskMode) panel.addView(button("📁 Проект Лана", ::showProjectFolder))
         panel.addView(text(if (taskMode)
             "Задачи сохранены на этом планшете. Отметка завершения — твоя оценка; автоматического исполнителя здесь пока нет."
             else "Подтверждённые тобой заметки на этом планшете. Они пока не передаются серверному ИИ автоматически. История ChatGPT не подключена."))

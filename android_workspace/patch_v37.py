@@ -19,6 +19,9 @@ def make_preview(archive, destination):
     if code.count(anchor) != 1: raise ValueError('Unexpected activity layout anchor')
     activity.write_text(code.replace(anchor, anchor+'\n        LanaWorkspace(this).mount()', 1))
     shutil.copyfile(ROOT/'android_workspace/src/LanaWorkspace.kt', java/'LanaWorkspace.kt')
+    plan_folder = main/'assets/project_lana'
+    plan_folder.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT/'android_workspace/assets/project_lana/plan.txt', plan_folder/'plan.txt')
     layout = main/'res/layout/activity_main.xml'
     root = ET.fromstring(layout.read_text()); column = root[0]
     children = list(column)

@@ -88,3 +88,6 @@ Samsung screenshot confirms the installed 1107 badge and version label. For 1109
 
 ## 1111
 Matched the Samsung screenshots to two changes: a rectangular gold bullion bar with a visible 999.9 stamp, and local replies for acknowledgment, hearing checks and explicit addition. Ambiguous decimal transcripts ask for clarification. Generated Android source and three Python checks passed, along with all 17 Kotlin offline-core tests. No Samsung latency claim until the signed build is tested on the device.
+
+## 1113
+The Memory screen opens a dedicated “Проект Лана” folder with “План работы”. The document is bundled and copied to app-private storage on first open, without altering the existing notes store. Generated Android source and two targeted tests passed. Signed release still pending.

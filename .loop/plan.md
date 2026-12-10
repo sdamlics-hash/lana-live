@@ -77,3 +77,6 @@ Baseline 61dc9a0 (signed 1107). Replace the centered numeral with a gold bar at 
 
 ## 1111 stamped gold bar and fast local replies
 Baseline signed 1109. Replace the wedge artwork with a photo-like rectangular bullion bar. Make simple acknowledgments and clearly stated addition respond locally without inference. Ask for clarification when recognition produces an ambiguous number such as “5,5 сколько будет?”. Keep free-form reasoning with Qwen. Verify the three Samsung examples and offline Android upgrade. Rollback 1112 restores 1109.
+
+## 1113 Lana project folder
+Use 1111 as the baseline. Add “Проект Лана” to the Memory screen, containing a separate “План работы” document with the agreed steps. Keep the document available offline and preserve existing notes. Installation verification will be done separately from the 1111 release.

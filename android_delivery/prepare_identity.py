@@ -3,7 +3,7 @@ import re, sys
 import xml.etree.ElementTree as ET
 root=Path(sys.argv[1])
 version=int(sys.argv[2])
-assert version in (1051,1052,1053,1054,1055,1056,1057,1058,1059,1060,1061,1062,1063,1064,1065,1066,1067,1068,1069,1070,1071,1072,1101,1102,1103,1104,1105,1106,1107,1108,1109,1110,1111,1112)
+assert version in (1051,1052,1053,1054,1055,1056,1057,1058,1059,1060,1061,1062,1063,1064,1065,1066,1067,1068,1069,1070,1071,1072,1101,1102,1103,1104,1105,1106,1107,1108,1109,1110,1111,1112,1113,1114)
 p=root/'app/build.gradle.kts'; source=p.read_text()
 source,n=re.subn(r'versionCode\s*=\s*\d+',f'versionCode = {version}',source)
 assert n==1
