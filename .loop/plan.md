@@ -18,3 +18,8 @@ Reproduced flaw: shipped drawable android_team/assets/lana_approved_1047.jpg is 
 Source recovery: user's own Library file "Futuristiska LANA AI portreta animācijā.gif" includes the approved art with six frames, each 506x508. First frame matches approved LANA AI robot portrait; a static 506x508 candidate has been extracted locally.
 Acceptance: replace 144px drawable with a >=500px version of the SAME approved portrait, no new identity; verify source dimensions, resource wiring, Android unit tests/build, package/signing/version metadata and release asset hash. Do not call a build a device pass. Independent Samsung acceptance: 20 minutes of real speech, ten or more consecutive turns, STOP interrupts reliably, no duplicate turns, memory checkbox selection survives screen reopen and process restart.
 Blockers: high-resolution binary not yet committed to GitHub, so NO 1048 APK or physical voice claim. No changes to server, GOLD/KRAKEN, secrets, or REAL. Rollback: keep signed release 1047 intact; new build only after checks pass and certificate matches prior signed package.
+
+
+# LANA 1097 visual refresh
+
+Baseline 0292c29 on 1095. Its team screen renders placeholder faces and its transport sparks circle Lana instead of following the roads. Bundle the four new portraits, retain truthful provider statuses, and draw decorative gold stars in both directions along the three roads. Capture narrow and wide layouts. Verify the signed candidate and an in-place rollback to the baseline through the existing Android workflow. Server and dialogue repairs remain outside this visual change.

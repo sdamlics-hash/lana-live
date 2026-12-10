@@ -558,6 +558,8 @@ class LanaConnectionCipherTest {
     shutil.copyfile(ROOT/'android_team/assets/lana_fox.png', mascot_dir/'lana_fox.png')
     shutil.copyfile(ROOT/'android_team/assets/lana_avatar_1039.webp', mascot_dir/'lana_avatar_1039.webp')
     shutil.copyfile(ROOT/'android_team/assets/lana_approved_1047.jpg', mascot_dir/'lana_approved_1047.jpg')
+    for name in ('lana_face_1097.webp', 'lana_gpt_1097.webp', 'lana_claude_1097.webp', 'lana_gemini_1097.webp'):
+        shutil.copyfile(ROOT/'android_team/assets'/name, mascot_dir/name)
     ws=workspace.read_text()
     begin=ws.index('        val team = column().apply {')
     end=ws.index('        addPanel(team)', begin)
@@ -571,9 +573,10 @@ class LanaConnectionCipherTest {
     workspace.write_text(ws)
     s=one(s, '        status = findViewById(R.id.statusText)', '''        status = findViewById(R.id.statusText)
         val presence = LanaPresenceView(this)
+        val presenceHeight = (resources.configuration.screenHeightDp * .52f).coerceIn(250f, 355f)
         (status.parent as? android.widget.LinearLayout)?.let { parent ->
             parent.addView(presence, parent.indexOfChild(status), android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, (380 * resources.displayMetrics.density).toInt()))
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, (presenceHeight * resources.displayMetrics.density).toInt()))
         }
         presence.update(status.text.toString())
         status.addTextChangedListener(object : android.text.TextWatcher {
@@ -702,13 +705,13 @@ class LanaConnectionCipherTest {
             node.set(A+'textColor','#F2E9DA')
             bg=node.get(A+'background','')
             if bg.startswith('#'):
-                node.set(A+'background','#222C3C')
+                node.set(A+'background','#242027')
             if tag=='EditText':
                 node.set(A+'textColorHint','#C4B49B')
         if tag=='Button':
-            node.set(A+'backgroundTint','#293446')
+            node.set(A+'backgroundTint','#392B25')
             node.set(A+'textColor','#F4D398')
-    tree.getroot().set(A+'background','#101622')
+    tree.getroot().set(A+'background','#100E15')
     tree.write(layout,encoding='unicode')
     return out
 if __name__=='__main__':make_preview(Path(sys.argv[1]),Path(sys.argv[2]))

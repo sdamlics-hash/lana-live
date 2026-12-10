@@ -134,7 +134,11 @@ internal class LanaWorkspace(private val activity: Activity) {
         val dialogue = host.getChildAt(0)
         host.removeView(dialogue)
         val shell = column().apply { setBackgroundColor(Color.rgb(250, 244, 236)) }
-        val navigation = LinearLayout(activity)
+        val navigation = LinearLayout(activity).apply { setBackgroundColor(Color.rgb(17, 14, 21)) }
+        val tabStates = arrayOf(intArrayOf(android.R.attr.state_selected), intArrayOf())
+        val tabBackground = android.content.res.ColorStateList(
+            tabStates, intArrayOf(Color.rgb(109, 70, 32), Color.rgb(38, 31, 39))
+        )
         shell.addView(navigation)
         val body = FrameLayout(activity)
         shell.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -162,7 +166,14 @@ internal class LanaWorkspace(private val activity: Activity) {
                 if (index == 1 || index == 2) renderRecords(index == 1)
                 for (i in panels.indices) panels[i].visibility = if (i == index) View.VISIBLE else View.GONE
                 for (i in tabs.indices) tabs[i].isSelected = i == index
-            }.apply { contentDescription = "workspace_tab_$index"; textSize = 12f; minWidth = 0; setPadding(4, 8, 4, 8) }
+            }.apply {
+                contentDescription = "workspace_tab_$index"
+                textSize = 12f
+                minWidth = 0
+                setPadding(2, 8, 2, 8)
+                setTextColor(Color.rgb(255, 227, 181))
+                backgroundTintList = tabBackground
+            }
             tabs.add(tab); navigation.addView(tab, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(shell) { view, insets ->

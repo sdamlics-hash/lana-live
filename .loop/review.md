@@ -5,3 +5,8 @@
 - Regression scenarios specified: unrelated speech, command truncation, project A/B segregation, save fail/throw, duplicate facts, read after restart, invalid backup, confirmed restore.
 - Risks: AndroidKeystore behavior must be checked on emulator and Samsung; no release based only on Kotlin compilation. No real device test yet.
 - Independent review and physical persistence remain pending; CI results not yet known. After 5 cycles, rethink method.
+
+
+# LANA 1097 self-review
+
+Verified that the patch generator includes the four library assets and preserves the stable package identifier. The signed workflow checks installation and rollback on Android and captures both layouts. Real Samsung installation and voice behavior require device verification.

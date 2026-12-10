@@ -43,13 +43,18 @@ internal class LanaPresenceView(context: Context) : View(context) {
         super.onVisibilityChanged(changedView,visibility)
         if (isAttachedToWindow) manageMotion()
     }
-    /** Local vector android face; never loads an external image. */
-    private val newPortrait by lazy {
-        BitmapFactory.decodeResource(resources, R.drawable.lana_approved_1047)
+    private val lanaPortrait by lazy {
+        BitmapFactory.decodeResource(resources, R.drawable.lana_face_1097)
     }
+    private val assistantPortraits by lazy {
+        listOf(R.drawable.lana_gpt_1097, R.drawable.lana_claude_1097, R.drawable.lana_gemini_1097)
+            .map { BitmapFactory.decodeResource(resources, it) }
+    }
+    private val roadMeasure = PathMeasure()
+    private val sparkPosition = FloatArray(2)
     private val portraitPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private fun drawAndroid(canvas: Canvas, frame: RectF) {
-        val image = newPortrait ?: return
+    private fun drawPortrait(canvas: Canvas, frame: RectF, image: Bitmap?) {
+        if (image == null) return
         val save = canvas.save()
         val clip = Path().apply { addCircle(frame.centerX(), frame.centerY(), frame.width()/2f, Path.Direction.CW) }
         canvas.clipPath(clip)
@@ -96,16 +101,32 @@ internal class LanaPresenceView(context: Context) : View(context) {
             }
         }
     }
+    private val starShape = Path()
+    private fun drawStar(canvas: Canvas, x: Float, y: Float, size: Float, color: Int, paint: Paint) {
+        val inset = size * .25f
+        starShape.rewind()
+        starShape.moveTo(x, y - size)
+        starShape.lineTo(x + inset, y - inset)
+        starShape.lineTo(x + size, y)
+        starShape.lineTo(x + inset, y + inset)
+        starShape.lineTo(x, y + size)
+        starShape.lineTo(x - inset, y + inset)
+        starShape.lineTo(x - size, y)
+        starShape.lineTo(x - inset, y - inset)
+        starShape.close()
+        paint.color = color
+        canvas.drawPath(starShape, paint)
+    }
     override fun onDraw(canvas:Canvas) {
         super.onDraw(canvas)
         if(width<=0||height<=0)return
         val density=resources.displayMetrics.density
         val w=width.toFloat()
         val h=height.toFloat()
-        val targetWidth=min(w*.53f,h*.43f)
-        val frame=RectF((w-targetWidth)/2f,h*.39f,(w+targetWidth)/2f,h*.39f+targetWidth)
+        val targetWidth=min(w*.53f,h*.40f)
+        val frame=RectF((w-targetWidth)/2f,h*.42f,(w+targetWidth)/2f,h*.42f+targetWidth)
         val orbit=Paint(Paint.ANTI_ALIAS_FLAG)
-        orbit.shader=LinearGradient(0f,0f,w,h,intArrayOf(Color.rgb(9,15,27),Color.rgb(27,30,44),Color.rgb(9,15,27)),null,Shader.TileMode.CLAMP)
+        orbit.shader=LinearGradient(0f,0f,w,h,intArrayOf(Color.rgb(8,10,16),Color.rgb(29,23,26),Color.rgb(8,10,16)),null,Shader.TileMode.CLAMP)
         canvas.drawRoundRect(RectF(0f,0f,w,h),18*density,18*density,orbit)
         orbit.shader=null
         fun stars(x:Float,y:Float,r:Float,tint:Int,count:Int) {
@@ -123,30 +144,12 @@ internal class LanaPresenceView(context: Context) : View(context) {
                 canvas.drawCircle(x+kotlin.math.cos(angle).toFloat()*r,y+kotlin.math.sin(angle).toFloat()*r,2f*density,orbit)
             }
         }
-        fun node(x:Float,y:Float,name:String,symbol:String,tint:Int,status:String) {
-            val radius=min(w*.09f,h*.085f)
-            stars(x,y,radius+4*density,tint,6)
-            orbit.color=tint
-            canvas.drawCircle(x,y,radius,orbit)
-            orbit.color=Color.WHITE
-            orbit.textAlign=Paint.Align.CENTER
-            orbit.typeface=Typeface.DEFAULT_BOLD
-            // Distinct stylized faces; idle blinking is decorative, not speech.
-            orbit.color=Color.argb(225,245,233,218)
-            canvas.drawOval(RectF(x-radius*.54f,y-radius*.65f,x+radius*.54f,y+radius*.60f),orbit)
-            orbit.color=Color.rgb(48,42,45)
-            val blink=if(phase>.92f) .035f else .10f
-            for(side in listOf(-1f,1f)) {
-                val ex=x+side*radius*.23f
-                canvas.drawOval(RectF(ex-radius*.08f,y-radius*.19f-blink*radius,ex+radius*.08f,y-radius*.19f+blink*radius),orbit)
-            }
-            orbit.style=Paint.Style.STROKE
-            orbit.strokeWidth=maxOf(1f,radius*.055f)
-            canvas.drawArc(RectF(x-radius*.22f,y+radius*.08f,x+radius*.22f,y+radius*.34f),0f,180f,false,orbit)
-            orbit.style=Paint.Style.FILL
-            orbit.color=Color.WHITE
-            orbit.textSize=radius*.35f
-            canvas.drawText(symbol,x,y-radius*.70f,orbit)
+        val radius = min(w * .095f, h * .10f)
+        fun node(x: Float, y: Float, name: String, image: Bitmap?, tint: Int, status: String) {
+            stars(x, y, radius + 3 * density, tint, 6)
+            drawPortrait(canvas, RectF(x - radius, y - radius, x + radius, y + radius), image)
+            orbit.textAlign = Paint.Align.CENTER
+            orbit.typeface = Typeface.DEFAULT_BOLD
             orbit.color=Color.rgb(235,231,225)
             orbit.textSize=min(15f*resources.displayMetrics.scaledDensity,w*.047f)
             canvas.drawText(name,x,y+radius+18*density,orbit)
@@ -154,30 +157,42 @@ internal class LanaPresenceView(context: Context) : View(context) {
             orbit.textSize=min(11f*resources.displayMetrics.scaledDensity,w*.036f)
             canvas.drawText(status,x,y+radius+32*density,orbit)
         }
-        val span=min(w*.35f,260*density)
-        node(w/2-span,h*.12f,"GPT","G",Color.rgb(52,135,220),"Не проверено")
-        node(w/2,h*.12f,"Claude","C",Color.rgb(224,149,66),"Не подключён")
-        node(w/2+span,h*.12f,"Gemini","✦",Color.rgb(125,94,180),"Не подключён")
-        stars(frame.centerX(),frame.centerY(),targetWidth*.55f,Color.rgb(211,157,65),18)
-        // Persistent topology, not a claim that providers are connected.
-        for (i in 0..2) {
-            val x=w/2+(i-1)*span
-            val y=h*.12f+min(w*.09f,h*.085f)+36*density
-            val road=Path().apply {
-                moveTo(x,y)
-                cubicTo(x,h*.38f,frame.centerX()+(i-1)*targetWidth*.55f,h*.32f,
-                    frame.centerX()+(i-1)*targetWidth*.35f,frame.top+targetWidth*.12f)
+        val span = min(w * .34f, 260 * density)
+        val nodeY = h * .135f
+        val colors = listOf(Color.rgb(70, 165, 255), Color.rgb(246, 165, 70), Color.rgb(169, 113, 243))
+        val names = listOf("GPT", "Claude", "Gemini")
+        val statuses = listOf("Не проверено", "Не подключён", "Не подключён")
+        val gold = Color.rgb(245, 181, 78)
+        for (i in names.indices) {
+            val x = w / 2 + (i - 1) * span
+            val startY = nodeY + radius + 35 * density
+            val endX = frame.centerX() + (i - 1) * targetWidth * .38f
+            val endY = frame.top + targetWidth * .19f
+            val road = Path().apply {
+                moveTo(x, startY)
+                cubicTo(x, startY + 16 * density, endX, endY - 18 * density, endX, endY)
             }
-            orbit.style=Paint.Style.STROKE
-            orbit.strokeWidth=5*density
-            orbit.color=Color.argb(24,211,157,65)
-            canvas.drawPath(road,orbit)
-            orbit.strokeWidth=1.2f*density
-            orbit.color=Color.argb(145,211,157,65)
-            canvas.drawPath(road,orbit)
-            orbit.style=Paint.Style.FILL
+            orbit.style = Paint.Style.STROKE
+            orbit.strokeWidth = 6 * density
+            orbit.color = Color.argb(45, 245, 181, 78)
+            canvas.drawPath(road, orbit)
+            orbit.strokeWidth = 1.5f * density
+            orbit.color = gold
+            canvas.drawPath(road, orbit)
+            orbit.style = Paint.Style.FILL
 
+            // Decorative sparks show the paths, independently of connection status.
+            roadMeasure.setPath(road, false)
+            for (spark in 0..3) {
+                val forward = (phase + spark * .25f + i * .12f) % 1f
+                val position = if (spark % 2 == 0) forward else 1 - forward
+                if (roadMeasure.getPosTan(position * roadMeasure.length, sparkPosition, null)) {
+                    drawStar(canvas, sparkPosition[0], sparkPosition[1], 2.8f * density, gold, orbit)
+                }
+            }
+            node(x, nodeY, names[i], assistantPortraits[i], colors[i], statuses[i])
         }
+        stars(frame.centerX(), frame.centerY(), targetWidth * .53f, gold, 14)
         // Transport activity is provider-neutral until the endpoint identity is verified.
         val elapsed=android.os.SystemClock.elapsedRealtime()-LanaTraffic.receivedAt
         val incoming=LanaTraffic.receivedAt>0L && elapsed in 0L..1800L
@@ -188,13 +203,10 @@ internal class LanaPresenceView(context: Context) : View(context) {
                 val r=targetWidth*(if(incoming) .72f-.17f*t else .55f+.17f*t)
                 val x=frame.centerX()+kotlin.math.cos(angle)*r
                 val y=frame.centerY()+kotlin.math.sin(angle)*r
-                orbit.color=Color.rgb(255,215,125)
-                val d=3*density
-                val star=Path().apply { moveTo(x,y-d); lineTo(x+d*.25f,y-d*.25f); lineTo(x+d,y); lineTo(x+d*.25f,y+d*.25f); lineTo(x,y+d); lineTo(x-d*.25f,y+d*.25f); lineTo(x-d,y); lineTo(x-d*.25f,y-d*.25f); close() }
-                canvas.drawPath(star,orbit)
+                drawStar(canvas, x, y, 3 * density, Color.rgb(255, 215, 125), orbit)
             }
         }
-        drawAndroid(canvas,frame)
+        drawPortrait(canvas, frame, lanaPortrait)
         orbit.color=Color.rgb(188,151,255)
         orbit.textAlign=Paint.Align.CENTER
         orbit.textSize=14f*resources.displayMetrics.scaledDensity
