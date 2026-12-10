@@ -5,6 +5,9 @@ out=Path(sys.argv[1]).resolve()
 subprocess.run([sys.executable,str(ROOT/'android_integrated/prepare_integrated.py'),str(out)],check=True)
 src=out/'app/src/main/java/ai/dreibus/lanalive'
 tests=out/'app/src/test/java/ai/dreibus/lanalive'
+drawable = out/'app/src/main/res/drawable'
+drawable.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(ROOT/'android_star/res/lana_gold_ingot.xml', drawable/'lana_gold_ingot.xml')
 for name in ('LanaOfflineSetupPolicy.kt','LanaOfflineSpeechSetup.kt','LanaUpdater.kt'):
     shutil.copyfile(ROOT/'android_recovery'/name,src/name)
 shutil.copyfile(ROOT/'android_recovery/LanaOfflineSetupPolicyTest.kt',tests/'LanaOfflineSetupPolicyTest.kt')

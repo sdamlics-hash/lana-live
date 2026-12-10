@@ -56,6 +56,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
         listOf(R.drawable.lana_gpt_1097, R.drawable.lana_claude_1097, R.drawable.lana_gemini_1097)
             .map { BitmapFactory.decodeResource(resources, it) }
     }
+    private val goldIngot by lazy { context.getDrawable(R.drawable.lana_gold_ingot) }
     private val roadMeasure = PathMeasure()
     private val sparkPosition = FloatArray(2)
     private val chestLettering = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -241,8 +242,16 @@ internal class LanaPresenceView(context: Context) : View(context) {
             val y = goldY + kotlin.math.sin(angle).toFloat() * goldRadius * .86f
             canvas.drawCircle(x, y, maxOf(1f, 1.5f * density), orbit)
         }
+        goldIngot?.apply {
+            val halfWidth = goldRadius * .64f
+            val halfHeight = halfWidth * 2f / 3f
+            setBounds(
+                (goldX - halfWidth).toInt(), (goldY - halfHeight).toInt(),
+                (goldX + halfWidth).toInt(), (goldY + halfHeight).toInt()
+            )
+            draw(canvas)
+        }
         orbit.typeface = Typeface.DEFAULT_BOLD
-        label("12", goldX, goldY + goldRadius * .28f, min(22f, goldRadius / resources.displayMetrics.scaledDensity), gold)
         label(GOLD_NAME, goldX, goldY + goldRadius + 16 * density, 14f, gold)
         orbit.typeface = Typeface.DEFAULT
         label(GOLD_TEAM, goldX, goldY + goldRadius + 28 * density, 11f, Color.rgb(235, 218, 180))

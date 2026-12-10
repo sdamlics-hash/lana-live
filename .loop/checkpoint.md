@@ -80,3 +80,6 @@ Added the fourth GOLD Trading medallion and a distinct inactive link. No read-on
 
 ## 1107
 The navigation bar shows the installed version code under the green circle. GOLD now sits lower on the right beside the Lana portrait, with the three assistants back in the upper row. Generated Android source and three targeted tests passed. Signed APK and screenshots await CI.
+
+## 1109
+Samsung screenshot confirms the installed 1107 badge and version label. For 1109 the medal center uses a locally bundled gold-ingot drawable. The caption and disconnected link remain in place. Local generation and three targeted tests passed; signed release is pending.

@@ -71,3 +71,6 @@ Baseline 8378022 (signed 1103). Add a fourth medallion at the right of the conve
 
 ## 1107 installed version and lower GOLD node
 Baseline signed 1105. Show the real installed version code immediately below the green update button in fixed navigation. Move the GOLD node to the lower right alongside Lana so it remains visible when the upper row scrolls away. Preserve its separate disconnected link and the 1105 voice path. Verify installation and wide/narrow layouts; 1108 restores 1105.
+
+## 1109 GOLD ingot
+Baseline 61dc9a0 (signed 1107). Replace the centered numeral with a gold bar at the same size class. Preserve the twelve ring markers, caption, status and position. Verify generation, signed in-place upgrade and both orientations. Rollback 1110 restores 1107.
