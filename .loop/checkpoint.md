@@ -83,3 +83,5 @@ The navigation bar shows the installed version code under the green circle. GOLD
 
 ## 1109
 Samsung screenshot confirms the installed 1107 badge and version label. For 1109 the medal center uses a locally bundled gold-ingot drawable. The caption and disconnected link remain in place. Local generation and three targeted tests passed; signed release is pending.
+
+1109 also uses the same solid gold path rendering for GOLD and the assistants. GOLD's disconnected label remains visible and the path has no animated transfer events.

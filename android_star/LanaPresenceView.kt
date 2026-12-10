@@ -181,6 +181,16 @@ internal class LanaPresenceView(context: Context) : View(context) {
         val names = listOf("ChatGPT", "Claude", "Gemini")
         val statuses = List(names.size) { "Офлайн" }
         val gold = Color.rgb(245, 181, 78)
+        fun drawRoad(road: Path) {
+            orbit.style = Paint.Style.STROKE
+            orbit.strokeWidth = 6 * density
+            orbit.color = Color.argb(45, 245, 181, 78)
+            canvas.drawPath(road, orbit)
+            orbit.strokeWidth = 1.5f * density
+            orbit.color = gold
+            canvas.drawPath(road, orbit)
+            orbit.style = Paint.Style.FILL
+        }
         for (i in names.indices) {
             val x = w / 2 + (i - 1) * w * .34f
             val startY = nodeY + radius + 35 * density
@@ -190,14 +200,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
                 moveTo(x, startY)
                 cubicTo(x, startY + 16 * density, endX, endY - 18 * density, endX, endY)
             }
-            orbit.style = Paint.Style.STROKE
-            orbit.strokeWidth = 6 * density
-            orbit.color = Color.argb(45, 245, 181, 78)
-            canvas.drawPath(road, orbit)
-            orbit.strokeWidth = 1.5f * density
-            orbit.color = gold
-            canvas.drawPath(road, orbit)
-            orbit.style = Paint.Style.FILL
+            drawRoad(road)
 
             // Decorative sparks show the paths, independently of connection status.
             roadMeasure.setPath(road, false)
@@ -219,14 +222,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
             moveTo(goldX - goldRadius, goldY)
             cubicTo(goldX - goldRadius - slotWidth * .19f, goldY, goldEndX + slotWidth * .2f, goldEndY, goldEndX, goldEndY)
         }
-        // A quiet, dashed link indicates that there is no GOLD feed in this offline build.
-        orbit.style = Paint.Style.STROKE
-        orbit.strokeWidth = 1.5f * density
-        orbit.color = Color.argb(150, 214, 164, 64)
-        orbit.pathEffect = DashPathEffect(floatArrayOf(5 * density, 4 * density), 0f)
-        canvas.drawPath(goldRoad, orbit)
-        orbit.pathEffect = null
-        orbit.style = Paint.Style.FILL
+        drawRoad(goldRoad)
         orbit.color = Color.rgb(45, 33, 17)
         canvas.drawCircle(goldX, goldY, goldRadius, orbit)
 
