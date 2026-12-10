@@ -66,3 +66,6 @@ Baseline 82c7b96 (1051). Updated voice settings refresh and preview selection. G
 Ветка work/lana-structured-dialogue, база eb8f681, действующий канал 1069. Проверяем сохранение ролей и реальные ответы на арифметику и вопрос из контекста. После прогона определить, готов ли пакет; на Samsung ещё нужен голосовой тест.
 
 CI 45811201252 успешно выполнил 100 сценариев истории и инструментальный тест рабочего Qwen на Android 35: арифметика и восстановление города по истории. Проверка на Samsung и качество широкого диалога остаются открыты. Подписываем 1071, откат 1072 к 1069.
+
+## 1101 offline conversation and enlarged scene
+Local source is based on signed offline 1071 (447a5f0) with the 1099 portraits and controls. Verified generation into the same Android application ID. Candidate 1101, rollback 1102 to 1099. Pending Android CI and physical Russian speech testing.

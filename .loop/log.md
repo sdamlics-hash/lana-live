@@ -37,3 +37,6 @@ PENDING: Android CI and real Samsung storage/voice acceptance. No VM, Claude/Man
 1069: добавлено расширение сцены на экране разговора, три вида и направления звёзд. Изолированные короткие вопросы о времени и проверка связи дополнены быстрым маршрутом. Локальная генерация и проверка diff прошли; Android CI проверяет геометрию и регрессию.
 
 Свободный разговор: история формируется как последние две валидные пары сообщений, текущий вопрос передаётся отдельно. Подготовлены сто прогонов ограничений истории и инструментальный тест на настоящем Qwen на Android-эмуляторе.
+
+## 1101
+Generated the offline Android project from signed 1071 with the 1099 presence panel. Verified the generated panel uses the four bundled portraits and labels helpers as offline. Checked that generated transport uses LanaLocalInference and recognition uses the on-device recognizer. The Kotlin/Android signing workflow is configured to run the pinned Qwen instrumentation in airplane mode, then verify upgrade from 1099 and rollback.

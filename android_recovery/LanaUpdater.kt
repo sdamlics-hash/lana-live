@@ -25,15 +25,15 @@ internal class LanaUpdater(private val activity:MainActivity){
     private var busy=false
     private var pending=false
     private fun version()=activity.packageManager.getPackageInfo(activity.packageName,0).let{if(Build.VERSION.SDK_INT>=28)it.longVersionCode else it.versionCode.toLong()}
-    private fun ui(s:String,working:Boolean=false){if(activity.isDestroyed||activity.isFinishing||!::label.isInitialized)return;busy=working;label.text=s;button.isEnabled=!working}
+    private fun ui(s:String,working:Boolean=false){if(activity.isDestroyed||activity.isFinishing||!::label.isInitialized)return;busy=working;label.visibility=android.view.View.VISIBLE;label.text=s;button.isEnabled=!working}
     private val picker=activity.registerForActivityResult(ActivityResultContracts.OpenDocument()){uri->
         if(uri!=null)stage(uri)
     }
     fun install(anchor:TextView){
         val parent=anchor.parent as? LinearLayout?:return
-        label=TextView(activity).apply{textSize=15f;setTextColor(0xff237330.toInt())}
+        label=TextView(activity).apply{visibility=android.view.View.GONE;textSize=11f;setTextColor(0xffbed2be.toInt())}
         button=Button(activity).apply{
-            text="↻ ОБНОВИТЬ LANA · "+version();contentDescription="lana_update"
+            text="↻ Обновить · "+version();textSize=11f;contentDescription="lana_update"
             setTextColor(android.graphics.Color.WHITE)
             backgroundTintList=android.content.res.ColorStateList.valueOf(0xff237d36.toInt())
             setOnClickListener{
@@ -44,8 +44,12 @@ internal class LanaUpdater(private val activity:MainActivity){
                 true
             }
         }
-        val i=parent.indexOfChild(anchor);parent.addView(button,i);parent.addView(label,i+1)
-        ui("Сборка "+version()+" · удержи кнопку для выбора APK")
+        val i=parent.indexOfChild(anchor)
+        val dp=activity.resources.displayMetrics.density
+        parent.addView(button,i,LinearLayout.LayoutParams((142*dp).toInt(),(44*dp).toInt()).apply {
+            gravity=android.view.Gravity.END
+        })
+        parent.addView(label,i+1)
     }
     @Suppress("DEPRECATION") private fun verify(file:File, expected: Long? = null){
         val flags=if(Build.VERSION.SDK_INT>=28)PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES

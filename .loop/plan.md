@@ -58,3 +58,7 @@ Check that returning from Android settings refreshes installed voices, preview u
 
 ## Свободный диалог с ролями
 База eb8f681, опубликована 1069. Передавать краткую историю как пары user/assistant и новый вопрос отдельным сообщением. Поддержать существующую историю и ограничить контекст двумя парами. Приёмка: сто сценариев границ и неподдерживаемых записей, Android unit-тесты, запуск модели на изолированном эмуляторе и проверка вопроса по контексту. До реальной проверки канал не менять.
+
+## 1101 offline conversation and 1099 screen
+
+Base 447a5f0 (signed offline 1071). Carry over the approved portraits and compact 1099 presentation while retaining local recognition, local Russian TTS, Qwen inference and role-based history. Verify a generated Android build, a signed upgrade over 1099, and the complete speech cycle on a Samsung in airplane mode with installed speech components and the model. Rollback restores 1099 using a higher version code and the same signing identity.

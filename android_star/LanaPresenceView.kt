@@ -3,131 +3,229 @@ package ai.dreibus.lanalive
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
-import android.os.Build
-import android.os.SystemClock
 import android.view.View
 import kotlin.math.min
 
-/** Local portrait and orbit animation, driven by the conversation status. */
+/** Full portrait rendering. The illustration is a bundled local WebP resource,
+ * never downloaded at runtime. Voice-state animation is only visual feedback.
+ */
 internal class LanaPresenceView(context: Context) : View(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val starPath = Path()
-    private val portrait = BitmapFactory.decodeResource(resources, R.drawable.lana_approved_1047)
-    private val portraitShader = portrait?.let { BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
-    private val portraitMatrix = Matrix()
-    private val labelTypeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    private var lastFrameAt = 0L
-    private var expanded = false
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var phase = 0f
+    private var state = "Готова"
 
-    fun setExpanded(value: Boolean) {
-        expanded = value
-        invalidate()
-    }
-    private var state=LanaStarMotion.State.IDLE
-    private var started=SystemClock.elapsedRealtime()
-    private val animator=ValueAnimator.ofFloat(0f,1f).apply {
-        duration=1000L
+    private val animated get() = state in setOf("Слушаю", "Думаю", "Отвечаю")
+    private val animator = ValueAnimator.ofFloat(0f,1f).apply {
+        duration=1700L
         repeatCount=ValueAnimator.INFINITE
-        addUpdateListener {
-            val now = SystemClock.elapsedRealtime()
-            if (now - lastFrameAt >= 33L) {
-                lastFrameAt = now
-                invalidate()
+        repeatMode=ValueAnimator.RESTART
+        addUpdateListener { phase=it.animatedValue as Float; invalidate() }
+    }
+    fun update(value:String) {
+        state = when {
+            value.startsWith("Слушаю") -> "Слушаю"
+            value.startsWith("Думаю") || value.startsWith("Передаю") -> "Думаю"
+            value.startsWith("Отвечаю") -> "Отвечаю"
+            value.contains("остановлен",true) -> "Остановлена"
+            else -> value.take(40)
+        }
+        contentDescription="LANA: $state. Локальный разговор. Облачные помощники недоступны офлайн. Obsidian: макет памяти."
+        manageMotion(); invalidate()
+    }
+    private fun manageMotion() {
+        if (isAttachedToWindow && isShown) {
+            if (!animator.isStarted) animator.start()
+        } else { animator.cancel(); phase=0f }
+    }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); manageMotion() }
+    override fun onDetachedFromWindow() { animator.cancel(); super.onDetachedFromWindow() }
+    override fun onVisibilityChanged(changedView:View,visibility:Int) {
+        super.onVisibilityChanged(changedView,visibility)
+        if (isAttachedToWindow) manageMotion()
+    }
+    private val lanaPortrait by lazy {
+        BitmapFactory.decodeResource(resources, R.drawable.lana_face_1097)
+    }
+    private val assistantPortraits by lazy {
+        listOf(R.drawable.lana_gpt_1097, R.drawable.lana_claude_1097, R.drawable.lana_gemini_1097)
+            .map { BitmapFactory.decodeResource(resources, it) }
+    }
+    private val roadMeasure = PathMeasure()
+    private val sparkPosition = FloatArray(2)
+    private val chestLettering = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(255, 216, 147)
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setShadowLayer(2f, 0f, 1f, Color.BLACK)
+    }
+    private val portraitPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private fun drawPortrait(canvas: Canvas, frame: RectF, image: Bitmap?) {
+        if (image == null) return
+        val save = canvas.save()
+        val clip = Path().apply { addCircle(frame.centerX(), frame.centerY(), frame.width()/2f, Path.Direction.CW) }
+        canvas.clipPath(clip)
+        canvas.drawBitmap(image, null, frame, portraitPaint)
+        canvas.restoreToCount(save)
+    }
+    /** Voice-phase feedback outside the portrait. Animation is cosmetic and
+     * driven only by the current state, never a fabricated microphone meter.
+     */
+    private fun drawVoiceActivity(canvas: Canvas, centerX: Float, centerY: Float, unit: Float) {
+        if (!animated) return
+        strokePaint.reset()
+        strokePaint.isAntiAlias = true
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        val green = Color.rgb(48,154,91)
+        val gold = Color.rgb(185,138,58)
+        when(state) {
+            "Слушаю" -> {
+                strokePaint.style = Paint.Style.STROKE
+                strokePaint.strokeWidth = maxOf(1.5f,unit*.16f)
+                strokePaint.color = Color.argb((110+100*phase).toInt(),48,154,91)
+                canvas.drawCircle(centerX,centerY,unit*(.45f+.36f*phase),strokePaint)
+                strokePaint.style = Paint.Style.FILL
+                strokePaint.color = green
+                canvas.drawCircle(centerX,centerY,unit*.26f,strokePaint)
+            }
+            "Думаю" -> {
+                strokePaint.style = Paint.Style.FILL
+                for(i in 0..2) {
+                    strokePaint.color = if(i == (phase*3f).toInt().coerceIn(0,2)) gold else Color.argb(90,185,138,58)
+                    canvas.drawCircle(centerX+(i-1)*unit*.82f,centerY,unit*.23f,strokePaint)
+                }
+            }
+            "Отвечаю" -> {
+                strokePaint.style = Paint.Style.STROKE
+                strokePaint.strokeWidth = maxOf(1.6f,unit*.2f)
+                strokePaint.color = Color.rgb(175,101,77)
+                for(i in 0..4) {
+                    val amplitude = if(i%2==0) .38f else .75f
+                    val half = unit*(amplitude+.20f*phase)
+                    val x=centerX+(i-2)*unit*.52f
+                    canvas.drawLine(x,centerY-half,x,centerY+half,strokePaint)
+                }
             }
         }
     }
-    init { contentDescription="LANA: Готова" }
-    fun update(value:String) {
-        val next=LanaStarMotion.state(value)
-        if(next!=state){state=next;started=SystemClock.elapsedRealtime()}
-        contentDescription="LANA: "+value.take(150)
-        manageMotion();invalidate()
+    private val starShape = Path()
+    private fun drawStar(canvas: Canvas, x: Float, y: Float, size: Float, color: Int, paint: Paint) {
+        val inset = size * .25f
+        starShape.rewind()
+        starShape.moveTo(x, y - size)
+        starShape.lineTo(x + inset, y - inset)
+        starShape.lineTo(x + size, y)
+        starShape.lineTo(x + inset, y + inset)
+        starShape.lineTo(x, y + size)
+        starShape.lineTo(x - inset, y + inset)
+        starShape.lineTo(x - size, y)
+        starShape.lineTo(x - inset, y - inset)
+        starShape.close()
+        paint.color = color
+        canvas.drawPath(starShape, paint)
     }
-    private fun manageMotion(){
-        val enabled = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()
-        if (enabled && isAttachedToWindow && isShown && windowVisibility == VISIBLE && state.period > 0f) {
-            if(!animator.isStarted)animator.start()
-        }else animator.cancel()
-    }
-    override fun onAttachedToWindow(){super.onAttachedToWindow();manageMotion()}
-    override fun onDetachedFromWindow(){animator.cancel();super.onDetachedFromWindow()}
-    override fun onVisibilityChanged(changedView:View,visibility:Int){super.onVisibilityChanged(changedView,visibility);if(isAttachedToWindow)manageMotion()}
-    override fun onWindowVisibilityChanged(visibility:Int){super.onWindowVisibilityChanged(visibility);if(isAttachedToWindow)manageMotion()}
-    private fun star(c:Canvas,x:Float,y:Float,r:Float,color:Int,shape:Int){
-        val p = starPath
-        p.rewind()
-        paint.shader = null; paint.style = Paint.Style.FILL; paint.color = color
-        if (shape == 2) {
-            c.drawCircle(x, y, r * .55f, paint)
-            return
-        }
-        if (shape == 1) {
-            p.moveTo(x,y-r); p.lineTo(x+r*.56f,y); p.lineTo(x,y+r); p.lineTo(x-r*.56f,y); p.close()
-            c.drawPath(p,paint)
-            return
-        }
-        p.moveTo(x,y-r);p.lineTo(x+r*.24f,y-r*.24f);p.lineTo(x+r,y);p.lineTo(x+r*.24f,y+r*.24f)
-        p.lineTo(x,y+r);p.lineTo(x-r*.24f,y+r*.24f);p.lineTo(x-r,y);p.lineTo(x-r*.24f,y-r*.24f);p.close()
-        c.drawPath(p,paint)
-    }
-    override fun onDraw(c:Canvas){
-        super.onDraw(c)
+    override fun onDraw(canvas:Canvas) {
+        super.onDraw(canvas)
         if(width<=0||height<=0)return
-        val f=LanaStarMotion.frame(width.toFloat(),height.toFloat(),if (animator.isStarted) (SystemClock.elapsedRealtime()-started)/1000f else 0f,state,expanded)
-        val x=f.center.x;val y=f.center.y;val r=f.radius
-        val accent=when(state){
-            LanaStarMotion.State.LISTEN -> Color.rgb(97,220,155)
-            LanaStarMotion.State.THINK -> Color.rgb(255,211,114)
-            LanaStarMotion.State.PREPARE -> Color.rgb(220,189,255)
-            LanaStarMotion.State.SPEAK -> Color.rgb(255,154,206)
-            LanaStarMotion.State.ERROR -> Color.rgb(230,111,100)
-            LanaStarMotion.State.STOP -> Color.rgb(130,139,151)
-            else -> Color.rgb(178,155,255)
+        val density=resources.displayMetrics.density
+        val w=width.toFloat()
+        val h=height.toFloat()
+        val targetWidth = min(w * .58f, h * .53f)
+        val frame = RectF((w - targetWidth) / 2f, h * .325f, (w + targetWidth) / 2f, h * .325f + targetWidth)
+        val orbit=Paint(Paint.ANTI_ALIAS_FLAG)
+        orbit.shader=LinearGradient(0f,0f,w,h,intArrayOf(Color.rgb(8,10,16),Color.rgb(29,23,26),Color.rgb(8,10,16)),null,Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(RectF(0f,0f,w,h),18*density,18*density,orbit)
+        orbit.shader=null
+        fun stars(x:Float,y:Float,r:Float,tint:Int,count:Int) {
+            orbit.style=Paint.Style.STROKE
+            orbit.strokeWidth=density
+            orbit.color=Color.argb(80,Color.red(tint),Color.green(tint),Color.blue(tint))
+            canvas.drawCircle(x,y,r,orbit)
+            orbit.strokeWidth=2*density
+            orbit.color=tint
+            canvas.drawCircle(x,y,r+2*density,orbit)
+            orbit.style=Paint.Style.FILL
+            for(i in 0 until count) {
+                val angle=i*6.283185/count+phase*6.283185
+                orbit.color=tint
+                canvas.drawCircle(x+kotlin.math.cos(angle).toFloat()*r,y+kotlin.math.sin(angle).toFloat()*r,2f*density,orbit)
+            }
         }
-        paint.shader = null
-        paint.style = Paint.Style.FILL
-        paint.color = accent and 0x00ffffff or 0x22000000
-        c.drawCircle(x, y, r * 1.12f, paint)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = maxOf(1f, r * .015f)
-        paint.color = accent and 0x00ffffff or 0x77000000
-        if (!expanded) c.drawOval(x-f.orbitX,y-f.orbitY,x+f.orbitX,y+f.orbitY,paint)
+        val radius = min(w * .095f, h * .10f)
+        fun node(x: Float, y: Float, name: String, image: Bitmap?, tint: Int, status: String) {
+            stars(x, y, radius + 3 * density, tint, 6)
+            drawPortrait(canvas, RectF(x - radius, y - radius, x + radius, y + radius), image)
+            orbit.textAlign = Paint.Align.CENTER
+            orbit.typeface = Typeface.DEFAULT_BOLD
+            orbit.color=Color.rgb(235,231,225)
+            orbit.textSize=min(15f*resources.displayMetrics.scaledDensity,w*.047f)
+            canvas.drawText(name,x,y+radius+18*density,orbit)
+            orbit.typeface=Typeface.DEFAULT
+            orbit.textSize=min(11f*resources.displayMetrics.scaledDensity,w*.036f)
+            canvas.drawText(status,x,y+radius+32*density,orbit)
+        }
+        val span = w * if (w >= h * 1.8f) .37f else .34f
+        val nodeY = h * .116f
+        val colors = listOf(Color.rgb(70, 165, 255), Color.rgb(246, 165, 70), Color.rgb(169, 113, 243))
+        val names = listOf("ChatGPT", "Claude", "Gemini")
+        val statuses = List(names.size) { "Офлайн" }
+        val gold = Color.rgb(245, 181, 78)
+        for (i in names.indices) {
+            val x = w / 2 + (i - 1) * span
+            val startY = nodeY + radius + 35 * density
+            val endX = frame.centerX() + (i - 1) * targetWidth * .38f
+            val endY = frame.top + targetWidth * .19f
+            val road = Path().apply {
+                moveTo(x, startY)
+                cubicTo(x, startY + 16 * density, endX, endY - 18 * density, endX, endY)
+            }
+            orbit.style = Paint.Style.STROKE
+            orbit.strokeWidth = 6 * density
+            orbit.color = Color.argb(45, 245, 181, 78)
+            canvas.drawPath(road, orbit)
+            orbit.strokeWidth = 1.5f * density
+            orbit.color = gold
+            canvas.drawPath(road, orbit)
+            orbit.style = Paint.Style.FILL
 
-        val bitmap = portrait
-        val shader = portraitShader
-        if (bitmap != null && shader != null) {
-            val scale = 2f * r / min(bitmap.width, bitmap.height)
-            portraitMatrix.setScale(scale, scale)
-            portraitMatrix.postTranslate(x - bitmap.width * scale / 2f, y - bitmap.height * scale / 2f)
-            shader.setLocalMatrix(portraitMatrix)
-            paint.style = Paint.Style.FILL
-            paint.color = Color.WHITE
-            paint.shader = shader
-            c.drawCircle(x, y, r, paint)
-            paint.shader = null
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = maxOf(1f, r * .027f)
-            paint.color = accent
-            c.drawCircle(x, y, r, paint)
+            // Decorative sparks show the paths, independently of connection status.
+            roadMeasure.setPath(road, false)
+            for (spark in 0..3) {
+                val forward = (phase + spark * .25f + i * .12f) % 1f
+                val position = if (spark % 2 == 0) forward else 1 - forward
+                if (roadMeasure.getPosTan(position * roadMeasure.length, sparkPosition, null)) {
+                    drawStar(canvas, sparkPosition[0], sparkPosition[1], 2.8f * density, gold, orbit)
+                }
+            }
+            node(x, nodeY, names[i], assistantPortraits[i], colors[i], statuses[i])
         }
-        f.stars.forEachIndexed { i,p ->
-            val color = if (i % 3 == 0) Color.rgb(221, 144, 43) else accent
-            star(c, p.x, p.y, maxOf(.5f, r * (.038f + .014f * (i % 3))), color, i % 3)
+        stars(frame.centerX(), frame.centerY(), targetWidth * .53f, gold, 14)
+        drawPortrait(canvas, frame, lanaPortrait)
+        chestLettering.textSize = frame.width() * .066f
+        canvas.drawText("AI Lana", frame.centerX(), frame.top + frame.height() * .865f, chestLettering)
+        orbit.color=Color.rgb(188,151,255)
+        orbit.textAlign=Paint.Align.CENTER
+        orbit.textSize=14f*resources.displayMetrics.scaledDensity
+        canvas.drawText("◆ Obsidian · макет памяти",w/2,h*.91f,orbit)
+        val accent=when(state) {
+            "Слушаю" -> Color.rgb(50,153,95)
+            "Думаю" -> Color.rgb(195,152,76)
+            "Отвечаю" -> Color.rgb(195,123,101)
+            else -> Color.rgb(117,164,123)
         }
-        paint.style = Paint.Style.FILL
-        paint.color = Color.rgb(67,46,92)
-        paint.typeface = labelTypeface
-        paint.textAlign = Paint.Align.CENTER
-        paint.textSize=min(13f*resources.displayMetrics.scaledDensity,height*.09f)
-        val label=when(state){
-            LanaStarMotion.State.IDLE -> "Готова"
-            LanaStarMotion.State.LISTEN -> "Слушаю"
-            LanaStarMotion.State.THINK -> "Думаю"
-            LanaStarMotion.State.PREPARE -> "Готовлю голос"
-            LanaStarMotion.State.SPEAK -> "Отвечаю"
-            LanaStarMotion.State.STOP -> "Остановлена"
-            LanaStarMotion.State.ERROR -> "Нужна проверка"
-        }
-        c.drawText(label,width/2f,height*.94f,paint)
+        // The badge lives above the portrait, not on the face. A separate
+        // drawable path avoids the masked fox/halo bug seen in 1036-1038.
+        // No corner leaf badge: keep the portrait unobstructed.
+        strokePaint.color=accent
+        strokePaint.style=Paint.Style.STROKE
+        strokePaint.strokeWidth=if(animated) 3.2f else 1.7f
+        canvas.drawCircle(frame.centerX(),frame.centerY(),frame.width()/2f,strokePaint)
+        val feedbackY = min(frame.bottom + height*.045f, height*.85f)
+        drawVoiceActivity(canvas,frame.right+18*density,feedbackY,min(height*.026f,16f*resources.displayMetrics.density))
+        strokePaint.style=Paint.Style.FILL
+        strokePaint.typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)
+        strokePaint.textAlign=Paint.Align.CENTER
+        strokePaint.textSize=min(14f*resources.displayMetrics.scaledDensity,height*.085f)
+        strokePaint.color=Color.rgb(126,220,166)
+        canvas.drawText(state.take(30),width/2f,height*.975f,strokePaint)
     }
 }

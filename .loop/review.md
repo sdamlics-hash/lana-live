@@ -21,3 +21,6 @@
 1067, самопроверка: TTS onStart отражает сигнал Android о запуске, а не момент слышимости динамика. Нативный движок закрывается при ошибке, отмене, закрытии сервиса или после минуты простоя. Реального замера Samsung и проверки фонового диалога этой версии пока нет.
 
 1069, самопроверка: расширение ограничено размерами экрана, быстрый режим включается только для известных полных фраз. При добавлении слов или цифр остаётся обычное окно ожидания. Вид на планшете и скорость озвучки проверяются отдельно.
+
+## 1101 self-review
+Local source generation and the targeted Python Android-generation tests passed. The integrated generator replaces the initial presence class, so the new scene is wired into the final offline layer. Kept the offline update flow and local model importer. Actual Qwen execution, signing, and Samsung speech remain unverified for this candidate.

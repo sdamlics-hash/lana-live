@@ -558,6 +558,8 @@ class LanaConnectionCipherTest {
     shutil.copyfile(ROOT/'android_team/assets/lana_fox.png', mascot_dir/'lana_fox.png')
     shutil.copyfile(ROOT/'android_team/assets/lana_avatar_1039.webp', mascot_dir/'lana_avatar_1039.webp')
     shutil.copyfile(ROOT/'android_team/assets/lana_approved_1047.jpg', mascot_dir/'lana_approved_1047.jpg')
+    for name in ('lana_face_1097.webp', 'lana_gpt_1097.webp', 'lana_claude_1097.webp', 'lana_gemini_1097.webp'):
+        shutil.copyfile(ROOT/'android_team/assets'/name, mascot_dir/name)
     ws=workspace.read_text()
     begin=ws.index('        val team = column().apply {')
     end=ws.index('        addPanel(team)', begin)
@@ -571,9 +573,10 @@ class LanaConnectionCipherTest {
     workspace.write_text(ws)
     s=one(s, '        status = findViewById(R.id.statusText)', '''        status = findViewById(R.id.statusText)
         val presence = LanaPresenceView(this)
+        val presenceHeight = (resources.configuration.screenHeightDp * .64f).coerceIn(300f, 440f)
         (status.parent as? android.widget.LinearLayout)?.let { parent ->
             parent.addView(presence, parent.indexOfChild(status), android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, (190 * resources.displayMetrics.density).toInt()))
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, (presenceHeight * resources.displayMetrics.density).toInt()))
         }
         presence.update(status.text.toString())
         status.addTextChangedListener(object : android.text.TextWatcher {
@@ -684,5 +687,36 @@ class LanaConnectionCipherTest {
     dialogue_style = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(dialogue_style)
     dialogue_style.install(out, ROOT)
+    # Cinematic palette applied after all layout patches, preserving IDs and handlers.
+    layout=out/'app/src/main/res/layout/activity_main.xml'
+    tree=ET.parse(layout)
+    palette={'#342C2A':'#F2E9DA','#796258':'#C4B49B','#F8F1E9':'#101622','#F7F1E9':'#101622','#EFE4D7':'#222C3C','#D4D8D8':'#293446','#D2D6D6':'#293446','#D46A50':'#B47B38','#FFFFFF':'#F2E9DA'}
+    for node in tree.iter():
+        for key in ('background','backgroundTint','textColor','textColorHint'):
+            attr=A+key
+            value=node.get(attr)
+            if value and value.upper() in palette:
+                node.set(attr,palette[value.upper()])
+        if node.tag.endswith('TextView') and not node.get(A+'textColor'):
+            node.set(A+'textColor','#F2E9DA')
+    for node in tree.iter():
+        tag=node.tag.split('.')[-1]
+        if tag in ('TextView','EditText'):
+            node.set(A+'textColor','#F2E9DA')
+            bg=node.get(A+'background','')
+            if bg.startswith('#'):
+                node.set(A+'background','#242027')
+            if tag=='EditText':
+                node.set(A+'textColorHint','#C4B49B')
+        if tag=='Button':
+            node.set(A+'backgroundTint','#392B25')
+            node.set(A+'textColor','#F4D398')
+    redundant_headers = {'DREIBUS AI · ЛАНА', 'LANA', 'Твой голос. Твои решения. Твоя команда.'}
+    dialogue = tree.getroot().find('LinearLayout')
+    for node in list(dialogue):
+        if node.tag == 'TextView' and node.get(A+'text') in redundant_headers:
+            dialogue.remove(node)
+    tree.getroot().set(A+'background','#100E15')
+    tree.write(layout,encoding='unicode')
     return out
 if __name__=='__main__':make_preview(Path(sys.argv[1]),Path(sys.argv[2]))
