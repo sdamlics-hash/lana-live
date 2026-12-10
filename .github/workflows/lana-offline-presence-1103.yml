@@ -147,9 +147,8 @@ jobs:
             adb install -r /tmp/lana-delivery/LANA-OFFLINE-1103.apk
             adb shell dumpsys package ai.dreibus.lanalive.stablevoice | grep -F 'versionCode=1103 '
             adb shell am start -W -n ai.dreibus.lanalive.stablevoice/ai.dreibus.lanalive.MainActivity | grep -F 'Status: ok'
-            adb shell input keyevent 82
-            adb shell uiautomator dump /sdcard/lana-update-ui.xml
-            adb shell cat /sdcard/lana-update-ui.xml | grep -F 'content-desc="Обновление Ланы"'
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
             adb shell wm density 240
             adb shell wm size 1600x1000
             adb shell am start -W -n ai.dreibus.lanalive.stablevoice/ai.dreibus.lanalive.MainActivity

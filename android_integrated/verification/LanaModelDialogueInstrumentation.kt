@@ -2,6 +2,9 @@ package ai.dreibus.lanalive
 
 import android.app.Activity
 import android.app.Instrumentation
+import android.content.Intent
+import android.view.View
+import android.widget.Button
 import android.os.Bundle
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -15,7 +18,20 @@ class LanaModelDialogueInstrumentation : Instrumentation() {
 
     override fun onStart() {
         var model: LanaLocalInference? = null
+        var screen: Activity? = null
         try {
+            val launched = startActivitySync(Intent(targetContext, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+            screen = launched
+            runOnMainSync {
+                val matches = arrayListOf<View>()
+                launched.window.decorView.findViewsWithText(matches, "Обновление Ланы",
+                    View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION)
+                val updater = matches.filterIsInstance<Button>().single()
+                check(updater.isShown && updater.isClickable && updater.text.toString() == "↻")
+                check(updater.background is android.graphics.drawable.InsetDrawable)
+            }
             runOnMainSync { model = LanaLocalInference(targetContext) }
             val inference = checkNotNull(model)
             fun verify(question: String, previous: List<LanaLegacyTurn>, expected: Regex) {
@@ -39,7 +55,7 @@ class LanaModelDialogueInstrumentation : Instrumentation() {
         } catch (error: Throwable) {
             finish(Activity.RESULT_CANCELED, Bundle().apply { putString("stream", "LANA_REAL_MODEL_FAILED: ${error.javaClass.simpleName}\n") })
         } finally {
-            runOnMainSync { model?.close() }
+            runOnMainSync { model?.close(); screen?.finish() }
         }
     }
 }
