@@ -7,9 +7,28 @@ import java.util.Locale
 
 /** Local-only policy: no credential, endpoint, network client or cloud fallback. */
 internal class LanaOfflineCore(private val clock: Clock = Clock.systemDefaultZone()) {
+    private val addition = Regex(
+        """(?:сколько (?:будет|получится) )?([+-]?\d{1,12}(?:[.,]\d{1,8})?)\s*(?:плюс|\+)\s*([+-]?\d{1,12}(?:[.,]\d{1,8})?)(?: сколько (?:будет|получится))?"""
+    )
+    private val ambiguousNumber = Regex(
+        """(?:сколько (?:будет|получится) [+-]?\d{1,12}[,.]\d{1,8}|[+-]?\d{1,12}[,.]\d{1,8} сколько (?:будет|получится))"""
+    )
+
     fun answer(words: String): String {
         if (words.length > 4000) return "Вопрос слишком длинный. Раздели его на части."
-        val q = words.trim().lowercase(Locale.ROOT).replace('ё', 'е')
+        val spoken = words.trim().lowercase(Locale.ROOT).replace('ё', 'е')
+        val calculation = spoken.replace(Regex("""^(?:(?:лана|lana|ладно|скажи|пожалуйста)[,\s:]+)+"""), "")
+            .trimEnd('.', '?', '!', '…').replace(Regex("""\s+"""), " ")
+        addition.matchEntire(calculation)?.let { match ->
+            val left = match.groupValues[1].replace(',', '.').toBigDecimal()
+            val right = match.groupValues[2].replace(',', '.').toBigDecimal()
+            return left.add(right).stripTrailingZeros().toPlainString().replace('.', ',') + "."
+        }
+        if (ambiguousNumber.matches(calculation)) {
+            return "Уточни, пожалуйста: это десятичное число или два числа со знаком действия?"
+        }
+
+        val q = spoken
             .replace(Regex("[\\p{P}\\s]+"), " ").trim()
             .replace(Regex("^(?:лана|lana|ладно) "), "")
             .replace(Regex(" (?:лана|lana)$"), "")
@@ -23,6 +42,8 @@ internal class LanaOfflineCore(private val clock: Clock = Clock.systemDefaultZon
             "какая сегодня дата", "какое сегодня число", "какой сегодня день" ->
                 "Сегодня " + now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM uuuu",Locale.forLanguageTag("ru"))) + "."
             "ты тут", "ты здесь", "ты меня слышишь", "ты слышишь меня", "где ты пропадаешь", "привет", "доброе утро", "добрый день", "добрый вечер", "здравствуй", "здравствуйте" -> "Я на связи."
+            "спасибо", "ясно спасибо", "понятно спасибо", "хорошо спасибо" -> "Пожалуйста."
+            "слышишь меня", "меня слышишь" -> "Слышу тебя."
             "как дела", "как твои дела", "как твои дела сегодня", "как твое настроение" -> "Я на связи. Работаю в локальном режиме."
             "повторяешь все за мной", "повторяешь все за мной да", "зачем ты повторяешь за мной",
             "ты повторяешь за мной", "ты повторяешь мои вопросы" ->

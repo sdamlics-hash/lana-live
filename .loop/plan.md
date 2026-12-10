@@ -74,3 +74,6 @@ Baseline signed 1105. Show the real installed version code immediately below the
 
 ## 1109 GOLD ingot
 Baseline 61dc9a0 (signed 1107). Replace the centered numeral with a gold bar at the same size class. Preserve the twelve ring markers, caption, status and position. Verify generation, signed in-place upgrade and both orientations. Rollback 1110 restores 1107.
+
+## 1111 stamped gold bar and fast local replies
+Baseline signed 1109. Replace the wedge artwork with a photo-like rectangular bullion bar. Make simple acknowledgments and clearly stated addition respond locally without inference. Ask for clarification when recognition produces an ambiguous number such as “5,5 сколько будет?”. Keep free-form reasoning with Qwen. Verify the three Samsung examples and offline Android upgrade. Rollback 1112 restores 1109.

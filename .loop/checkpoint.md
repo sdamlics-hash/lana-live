@@ -85,3 +85,6 @@ The navigation bar shows the installed version code under the green circle. GOLD
 Samsung screenshot confirms the installed 1107 badge and version label. For 1109 the medal center uses a locally bundled gold-ingot drawable. The caption and disconnected link remain in place. Local generation and three targeted tests passed; signed release is pending.
 
 1109 also uses the same solid gold path rendering for GOLD and the assistants. GOLD's disconnected label remains visible and the path has no animated transfer events.
+
+## 1111
+Matched the Samsung screenshots to two changes: a rectangular gold bullion bar with a visible 999.9 stamp, and local replies for acknowledgment, hearing checks and explicit addition. Ambiguous decimal transcripts ask for clarification. Generated Android source and three Python checks passed, along with all 17 Kotlin offline-core tests. No Samsung latency claim until the signed build is tested on the device.

@@ -13,6 +13,19 @@ class LanaOfflineCoreTest {
     @Test fun date() { assertTrue(core.answer("Какое сегодня число?").contains("25 ноября 2026")) }
     @Test fun greeting() { assertEquals("Я на связи.",core.answer("Доброе утро, Лана!")) }
     @Test fun conversationStatus() { assertTrue(core.answer("Как твои дела сегодня").contains("локальном")) }
+    @Test fun samsungAcknowledgmentUsesALocalReply() {
+        assertEquals("Пожалуйста.", core.answer("Ясно, спасибо."))
+        assertEquals("Слышу тебя.", core.answer("Ладно, слышишь меня?"))
+        assertEquals(LanaOfflineCore.NEED_MODEL, core.answer("Спасибо, а почему небо голубое?"))
+    }
+
+    @Test fun addsOnlyExplicitOperandsAndClarifiesAmbiguousRecognition() {
+        assertEquals("10.", core.answer("Сколько будет 5 плюс 5?"))
+        assertEquals("7,5.", core.answer("Лана, 5,5 + 2 сколько будет?"))
+        assertTrue(core.answer("5,5 сколько будет?").startsWith("Уточни"))
+        assertEquals(LanaOfflineCore.NEED_MODEL, core.answer("Объясни, что значит 5,5."))
+    }
+
     @Test fun unknownIsHonest() { assertEquals(LanaOfflineCore.NEED_MODEL,core.answer("Объясни квантовую физику")) }
     @Test fun blankAndLong() { assertTrue(core.answer(" ").contains("вопрос")); assertTrue(core.answer("я".repeat(4001)).contains("длинный")) }
     @Test fun offlineStatus() { assertTrue(core.answer("Режим работы").contains("не отправляются")) }

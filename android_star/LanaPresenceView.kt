@@ -56,7 +56,10 @@ internal class LanaPresenceView(context: Context) : View(context) {
         listOf(R.drawable.lana_gpt_1097, R.drawable.lana_claude_1097, R.drawable.lana_gemini_1097)
             .map { BitmapFactory.decodeResource(resources, it) }
     }
-    private val goldIngot by lazy { context.getDrawable(R.drawable.lana_gold_ingot) }
+    private val goldIngot by lazy {
+        (context.getDrawable(R.drawable.lana_gold_ingot) as? android.graphics.drawable.BitmapDrawable)
+            ?.apply { setFilterBitmap(true) }
+    }
     private val roadMeasure = PathMeasure()
     private val sparkPosition = FloatArray(2)
     private val chestLettering = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -239,8 +242,8 @@ internal class LanaPresenceView(context: Context) : View(context) {
             canvas.drawCircle(x, y, maxOf(1f, 1.5f * density), orbit)
         }
         goldIngot?.apply {
-            val halfWidth = goldRadius * .64f
-            val halfHeight = halfWidth * 2f / 3f
+            val halfWidth = goldRadius * .67f
+            val halfHeight = halfWidth * intrinsicHeight / intrinsicWidth
             setBounds(
                 (goldX - halfWidth).toInt(), (goldY - halfHeight).toInt(),
                 (goldX + halfWidth).toInt(), (goldY + halfHeight).toInt()
