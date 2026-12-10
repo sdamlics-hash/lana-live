@@ -32,6 +32,14 @@ class LanaOfflineCoreTest {
         assertEquals(LanaOfflineCore.NEED_MODEL, core.answer("Объясни, что значит 5,5."))
     }
 
+    @Test fun recallsTheSavedLanaPlanOnlyWhenAskedForIt() {
+        var reads = 0
+        val withPlan = LanaOfflineCore(fixed) { reads++; "Сначала проверяем голос." }
+        assertEquals(LanaOfflineCore.NEED_MODEL, withPlan.answer("Какой у нас план по отпуску?"))
+        assertEquals(0, reads)
+        assertEquals("Сначала проверяем голос.", withPlan.answer("Напомни план работы над Ланой."))
+        assertEquals(1, reads)
+    }
     @Test fun unknownIsHonest() { assertEquals(LanaOfflineCore.NEED_MODEL,core.answer("Объясни квантовую физику")) }
     @Test fun blankAndLong() { assertTrue(core.answer(" ").contains("вопрос")); assertTrue(core.answer("я".repeat(4001)).contains("длинный")) }
     @Test fun offlineStatus() { assertTrue(core.answer("Режим работы").contains("не отправляются")) }

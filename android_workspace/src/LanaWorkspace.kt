@@ -3,11 +3,9 @@ package ai.dreibus.lanalive
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Color
-import android.util.AtomicFile
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -76,24 +74,6 @@ internal class LanaWorkspace(private val activity: Activity) {
             .setMessage("Запись будет удалена из памяти этого приложения.")
             .setNegativeButton("Отмена", null).setPositiveButton("Удалить") { _, _ -> action() }.show()
     }
-    private fun readProjectPlan(): String {
-        val relativePath = "project_lana/plan.txt"
-        val target = File(activity.filesDir, relativePath)
-        val plan = AtomicFile(target)
-        if (!target.isFile) {
-            val bundled = activity.assets.open(relativePath).use { it.readBytes() }
-            val output = plan.startWrite()
-            try {
-                output.write(bundled)
-                plan.finishWrite(output)
-            } catch (error: Exception) {
-                plan.failWrite(output)
-                throw error
-            }
-        }
-        return plan.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
-    }
-
     private fun addProjectFolder(panel: LinearLayout) {
         val folder = column().apply { visibility = View.GONE }
         val document = text("").apply { visibility = View.GONE }
@@ -104,7 +84,7 @@ internal class LanaWorkspace(private val activity: Activity) {
             if (document.isShown) {
                 document.visibility = View.GONE
             } else {
-                runCatching { readProjectPlan() }.onSuccess {
+                runCatching { LanaProjectPlan.read(activity) }.onSuccess {
                     document.text = it
                     document.visibility = View.VISIBLE
                 }.onFailure { notice("Не удалось открыть план работы.") }

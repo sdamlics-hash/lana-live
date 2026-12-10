@@ -6,7 +6,10 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Local-only policy: no credential, endpoint, network client or cloud fallback. */
-internal class LanaOfflineCore(private val clock: Clock = Clock.systemDefaultZone()) {
+internal class LanaOfflineCore(
+    private val clock: Clock = Clock.systemDefaultZone(),
+    private val projectPlan: () -> String? = { null },
+) {
     private val addition = Regex(
         """(?:сколько (?:будет|получится) )?([+-]?\d{1,12}(?:[.,]\d{1,8})?)\s*(?:плюс|\+)\s*([+-]?\d{1,12}(?:[.,]\d{1,8})?)(?: сколько (?:будет|получится))?"""
     )
@@ -55,6 +58,9 @@ internal class LanaOfflineCore(private val clock: Clock = Clock.systemDefaultZon
             "что ты на планшете еще можешь посмотреть", "что ты можешь посмотреть на планшете",
             "что ты видишь на планшете", "что ты умеешь на планшете" ->
                 "Могу сказать дату и время, прочитать задачи и заметки из Ланы. Экран других приложений сейчас мне недоступен."
+            "план работы над ланой", "какой у нас план по лане", "напомни план работы над ланой",
+            "какой план работы над ланой" ->
+                projectPlan() ?: "Не получилось открыть план. Он находится в «Память» → «Проект Лана»."
             "ты работаешь без сервера", "режим работы", "ты в интернете" -> "Локальный режим. Запросы в облако не отправляются."
             else -> NEED_MODEL
         }

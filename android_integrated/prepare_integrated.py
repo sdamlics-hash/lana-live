@@ -48,7 +48,7 @@ change('LanaMemoryTransfer.kt','    fun mount(panel: LinearLayout) {','''    pri
             }
         })''')
 # Use existing service and cancellation lifecycle for foreground and typed requests.
-change('MainActivity.kt','        speakFromLana(LanaOfflineCore().answer(question))','''        val local=LanaOfflineCore().answer(question)
+change('MainActivity.kt','        speakFromLana(LanaOfflineCore().answer(question))','''        val local = LanaOfflineCore(projectPlan = { LanaProjectPlan.shortAnswer(this) }).answer(question)
         if(local!=LanaOfflineCore.NEED_MODEL){speakFromLana(local);return}
         if(question.length>2400){speakFromLana("Раздели длинный вопрос на части.");return}
         val request=LanaRuntimeRequest("","",voiceConversationId,question,question,false,emptyList())
@@ -56,7 +56,7 @@ change('MainActivity.kt','        speakFromLana(LanaOfflineCore().answer(questio
         speaking=true;cancelRecognition();status.text="Думаю…"
         withConversationRuntime { it.ask(recognitionOwner,request,voice,voiceSession.current()) }''')
 # The same route after screen detaches.
-change('LanaVoiceKeepAliveService.kt','                say(LanaOfflineCore().answer(text))','''                val local=LanaOfflineCore().answer(text)
+change('LanaVoiceKeepAliveService.kt','                say(LanaOfflineCore().answer(text))','''                val local = LanaOfflineCore(projectPlan = { LanaProjectPlan.shortAnswer(this@LanaVoiceKeepAliveService) }).answer(text)
                 if(local!=LanaOfflineCore.NEED_MODEL){say(local);return}
                 if(text.length>2400){say("Раздели длинный вопрос на части.");return}
                 conversation.ask(LanaRuntimeRequest("","",config.conversationId,text,text,false,emptyList()),voice,ticket)''')
