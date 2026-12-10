@@ -218,8 +218,11 @@ jobs:
             adb shell svc wifi disable
             adb shell svc data disable
             test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+            adb shell am instrument -w -e mode folder ai.dreibus.lanalive.voicepreview.test/ai.dreibus.lanalive.LanaModelDialogueInstrumentation | tee /tmp/lana-folder-test.txt
+            grep -q LANA_FOLDER_OK /tmp/lana-folder-test.txt || (adb logcat -d -b crash -t 100; exit 1)
+            adb shell am force-stop ai.dreibus.lanalive.voicepreview
             adb shell am instrument -w ai.dreibus.lanalive.voicepreview.test/ai.dreibus.lanalive.LanaModelDialogueInstrumentation | tee /tmp/lana-instrumentation.txt
-            grep -q LANA_REAL_MODEL_OK /tmp/lana-instrumentation.txt
+            grep -q LANA_REAL_MODEL_OK /tmp/lana-instrumentation.txt || (adb logcat -d -b crash -t 100; exit 1)
   publish-download:
     needs: [verify, verify-local-model]
     runs-on: ubuntu-latest
