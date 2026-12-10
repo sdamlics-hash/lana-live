@@ -28,7 +28,37 @@ internal class LanaUpdater(private val activity:MainActivity){
     private val picker=activity.registerForActivityResult(ActivityResultContracts.OpenDocument()){uri->
         if(uri!=null)stage(uri)
     }
-    fun install(anchor: TextView, tab: Button) {
+    fun createButton(showConversation: () -> Unit): Button = Button(activity).apply {
+        val inset = (8 * resources.displayMetrics.density).toInt()
+        val circle = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(0xff237d36.toInt())
+        }
+        backgroundTintList = null
+        background = android.graphics.drawable.InsetDrawable(
+            android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x55ffffff), circle, null
+            ), inset
+        )
+        text = "↻"
+        textSize = 19f
+        setTextColor(android.graphics.Color.WHITE)
+        gravity = android.view.Gravity.CENTER
+        setPadding(0, 0, 0, 0)
+        contentDescription = "Обновление Ланы"
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(this, "Обновление Ланы")
+        setOnClickListener {
+            showConversation()
+            if (canUpdate()) checkChannel()
+        }
+        setOnLongClickListener {
+            showConversation()
+            if (canUpdate()) picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"))
+            true
+        }
+    }
+
+    fun install(anchor: TextView) {
         val parent = anchor.parent as? LinearLayout ?: return
         label = TextView(activity).apply {
             visibility = android.view.View.GONE
@@ -36,15 +66,6 @@ internal class LanaUpdater(private val activity:MainActivity){
             setTextColor(0xffbed2be.toInt())
         }
         parent.addView(label, parent.indexOfChild(anchor))
-        tab.contentDescription = "Обновление Ланы"
-        tab.setOnLongClickListener {
-            if (canUpdate()) picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"))
-            true
-        }
-    }
-
-    fun checkForUpdate() {
-        if (canUpdate()) checkChannel()
     }
 
     @Suppress("DEPRECATION") private fun verify(file:File, expected: Long? = null){

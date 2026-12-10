@@ -52,9 +52,14 @@ b=s.index('    private fun startVoice()',a)
 s=s[:a]+'    }\n'+s[b:]
 s=replace(s,'        restoreConnection()\n','')
 s=replace(s,'    private lateinit var serverUrl: EditText\n','')
-s=replace(s,'        LanaWorkspace(this).mount()',
-    '        val updateTab = LanaWorkspace(this).mount { lanaUpdater.checkForUpdate() }')
-s=replace(s,'        // Offline candidate: no network updater.','        lanaUpdater.install(status, updateTab)')
+s=replace(s, '''        LanaWorkspace(this).mount()
+        status = findViewById(R.id.statusText)
+        lanaUpdater = LanaUpdater(this)
+        // Offline candidate: no network updater.''', '''        lanaUpdater = LanaUpdater(this)
+        val workspace = LanaWorkspace(this)
+        workspace.mount(lanaUpdater.createButton(workspace::showConversation))
+        status = findViewById(R.id.statusText)
+        lanaUpdater.install(status)''')
 s=replace(s,'prefs.getString("voice_name","").orEmpty(),prefs.getInt("voice_rate",100)', 'prefs.getString("confirmed_offline_voice","").orEmpty(),prefs.getInt("voice_rate",100)')
 # Only show installed, local Russian voices. Selection is not approval.
 a=s.index('    private fun refreshVoiceChoices() {');b=s.index('    private fun applyVoicePreferences()',a)
@@ -146,7 +151,21 @@ s=s[:a]+piece.replace('speakFromLana(LanaGreetings.next())','listenOnce()')+s[b:
 s=replace(s,'    override fun onDestroy() {','    override fun onDestroy() {\n        if (::memoryTransfer.isInitialized) memoryTransfer.closeOfflineSetup()')
 s=replace(s,'val name = prefs.getString("voice_name", "").orEmpty()', 'val name = prefs.getString("confirmed_offline_voice", "").orEmpty()')
 s=replace(s,'    override fun onStop() {', '    override fun onStop() {\n        cancelVoicePreview?.invoke()')
-s=replace(s,'    private fun startVoice() {', '    private fun startVoice() {\n        cancelVoicePreview?.invoke()')
+s=replace(s,'    private fun startVoice() {', '''    private fun startVoice() {
+        cancelVoicePreview?.invoke()
+        if (android.os.Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+            status.text = "Офлайн-микрофон недоступен. Проверь русский пакет в настройках или напиши вопрос."
+            return
+        }''')
+s=s.replace('SpeechRecognizer.isRecognitionAvailable(this) && getPreferences(MODE_PRIVATE)',
+    'getPreferences(MODE_PRIVATE)')
+s=replace(s, '''        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            status.text = "На устройстве нет службы распознавания речи"
+            return
+        }
+''', '')
+s=replace(s, 'Русский системный голос недоступен; облачная озвучка настраивается отдельно',
+    'Русский голос недоступен. В «Настройках» открой системный голос и установи русский офлайн-голос.')
 # Start background mode only from the user's Listen action; preserve an explicit opt-out.
 s=replace(s,'getBoolean("experimental_background_voice", false)', 'getBoolean("experimental_background_voice", true)')
 workspace=src/'LanaWorkspace.kt'
@@ -165,7 +184,7 @@ change('LanaRuntimeSpeaker.kt',
 change('LanaRuntimeSpeaker.kt',
     'if (selected == null || engine.setVoice(selected) != TextToSpeech.SUCCESS) {\n                finish("Офлайн-голос русского языка не установлен. Ответ доступен текстом."); return\n            }',
     """if (selected == null) {
-                finish("Установленный русский офлайн-голос не найден. Ответ доступен текстом."); return
+                finish("Ответ записан в переписку. Для озвучки установи русский офлайн-голос в «Настройках»."); return
             }
             if (engine.setVoice(selected) != TextToSpeech.SUCCESS) {
                 finish("Android не смог включить русский офлайн-голос. Ответ доступен текстом."); return

@@ -62,3 +62,6 @@ Check that returning from Android settings refreshes installed voices, preview u
 ## 1101 offline conversation and 1099 screen
 
 Base 447a5f0 (signed offline 1071). Carry over the approved portraits and compact 1099 presentation while retaining local recognition, local Russian TTS, Qwen inference and role-based history. Verify a generated Android build, a signed upgrade over 1099, and the complete speech cycle on a Samsung in airplane mode with installed speech components and the model. Rollback restores 1099 using a higher version code and the same signing identity.
+
+## 1103 updater and voice readiness
+Baseline 30b79b2 (signed 1101). Separate update into a compact green circular control on the far left and restore the conversation tab. Preserve manual APK selection. Surface a specific error if the on-device recognizer is missing and help users find voice settings when local TTS is unavailable. Verify signed installation over 1101 and direct download. Rollback 1104 restores 1101.

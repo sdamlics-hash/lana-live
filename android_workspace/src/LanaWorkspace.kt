@@ -128,7 +128,15 @@ internal class LanaWorkspace(private val activity: Activity) {
         }
     }
 
-    fun mount(onUpdate: (() -> Unit)? = null): Button {
+    fun showConversation() = selectPanel(0)
+
+    private fun selectPanel(index: Int) {
+        if (index == 1 || index == 2) renderRecords(index == 1)
+        for (i in panels.indices) panels[i].visibility = if (i == index) View.VISIBLE else View.GONE
+        for (i in tabs.indices) tabs[i].isSelected = i == index
+    }
+
+    fun mount(updateButton: Button? = null) {
         read()
         val host = activity.findViewById<ViewGroup>(android.R.id.content)
         val dialogue = host.getChildAt(0)
@@ -139,6 +147,10 @@ internal class LanaWorkspace(private val activity: Activity) {
         val tabBackground = android.content.res.ColorStateList(
             tabStates, intArrayOf(Color.rgb(109, 70, 32), Color.rgb(38, 31, 39))
         )
+        updateButton?.let {
+            val size = (48 * activity.resources.displayMetrics.density).toInt()
+            navigation.addView(it, LinearLayout.LayoutParams(size, size))
+        }
         shell.addView(navigation)
         val body = FrameLayout(activity)
         shell.addView(body, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -160,24 +172,20 @@ internal class LanaWorkspace(private val activity: Activity) {
         (settings.parent as ViewGroup).removeView(settings)
         settings.addView(text("Ключ доступа не сохраняется этим экраном. Микрофон при выключенном экране и режим 24/7 пока не подтверждены."), 0)
         addPanel(settings)
-        val names = listOf(if (onUpdate == null) "Разговор" else "Обнова", "Задачи", "Память", "Команда", "Настройки")
+        val names = listOf("Разговор", "Задачи", "Память", "Команда", "Настройки")
         for (index in names.indices) {
             val tab = button(names[index]) {
-                if (index == 1 || index == 2) renderRecords(index == 1)
-                for (i in panels.indices) panels[i].visibility = if (i == index) View.VISIBLE else View.GONE
-                for (i in tabs.indices) tabs[i].isSelected = i == index
-                if (index == 0) onUpdate?.invoke()
+                selectPanel(index)
             }.apply {
                 contentDescription = "workspace_tab_$index"
-                textSize = if (index == 0 && onUpdate != null) 11f else 12f
+                textSize = if (updateButton == null) 12f else 11f
                 minWidth = 0
                 setPadding(2, 8, 2, 8)
                 setTextColor(Color.rgb(255, 227, 181))
                 backgroundTintList = tabBackground
             }
-            val weight = if (index == 0 && onUpdate != null) .8f else 1f
             tabs.add(tab)
-            navigation.addView(tab, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight))
+            navigation.addView(tab, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(shell) { view, insets ->
             val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
@@ -188,6 +196,5 @@ internal class LanaWorkspace(private val activity: Activity) {
         androidx.core.view.ViewCompat.requestApplyInsets(shell)
         for (i in panels.indices) panels[i].visibility = if (i == 0) View.VISIBLE else View.GONE
         tabs[0].isSelected = true
-        return tabs[0]
     }
 }
