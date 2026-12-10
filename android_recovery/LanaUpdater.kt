@@ -21,36 +21,32 @@ internal class LanaUpdater(private val activity:MainActivity){
     private val dir=File(activity.cacheDir,"lana-updates")
     private val apk=File(dir,"offline-update.apk")
     private lateinit var label:TextView
-    private lateinit var button:Button
     private var busy=false
     private var pending=false
     private fun version()=activity.packageManager.getPackageInfo(activity.packageName,0).let{if(Build.VERSION.SDK_INT>=28)it.longVersionCode else it.versionCode.toLong()}
-    private fun ui(s:String,working:Boolean=false){if(activity.isDestroyed||activity.isFinishing||!::label.isInitialized)return;busy=working;label.visibility=android.view.View.VISIBLE;label.text=s;button.isEnabled=!working}
+    private fun ui(s:String,working:Boolean=false){if(activity.isDestroyed||activity.isFinishing||!::label.isInitialized)return;busy=working;label.visibility=android.view.View.VISIBLE;label.text=s}
     private val picker=activity.registerForActivityResult(ActivityResultContracts.OpenDocument()){uri->
         if(uri!=null)stage(uri)
     }
-    fun install(anchor:TextView){
-        val parent=anchor.parent as? LinearLayout?:return
-        label=TextView(activity).apply{visibility=android.view.View.GONE;textSize=11f;setTextColor(0xffbed2be.toInt())}
-        button=Button(activity).apply{
-            text="↻ Обновить · "+version();textSize=11f;contentDescription="lana_update"
-            setTextColor(android.graphics.Color.WHITE)
-            backgroundTintList=android.content.res.ColorStateList.valueOf(0xff237d36.toInt())
-            setOnClickListener{
-                if (canUpdate()) checkChannel()
-            }
-            setOnLongClickListener {
-                if (canUpdate()) picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"))
-                true
-            }
+    fun install(anchor: TextView, tab: Button) {
+        val parent = anchor.parent as? LinearLayout ?: return
+        label = TextView(activity).apply {
+            visibility = android.view.View.GONE
+            textSize = 11f
+            setTextColor(0xffbed2be.toInt())
         }
-        val i=parent.indexOfChild(anchor)
-        val dp=activity.resources.displayMetrics.density
-        parent.addView(button,i,LinearLayout.LayoutParams((142*dp).toInt(),(44*dp).toInt()).apply {
-            gravity=android.view.Gravity.END
-        })
-        parent.addView(label,i+1)
+        parent.addView(label, parent.indexOfChild(anchor))
+        tab.contentDescription = "Обновление Ланы"
+        tab.setOnLongClickListener {
+            if (canUpdate()) picker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"))
+            true
+        }
     }
+
+    fun checkForUpdate() {
+        if (canUpdate()) checkChannel()
+    }
+
     @Suppress("DEPRECATION") private fun verify(file:File, expected: Long? = null){
         val flags=if(Build.VERSION.SDK_INT>=28)PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
         val pm=activity.packageManager

@@ -128,7 +128,7 @@ internal class LanaWorkspace(private val activity: Activity) {
         }
     }
 
-    fun mount() {
+    fun mount(onUpdate: (() -> Unit)? = null): Button {
         read()
         val host = activity.findViewById<ViewGroup>(android.R.id.content)
         val dialogue = host.getChildAt(0)
@@ -160,21 +160,24 @@ internal class LanaWorkspace(private val activity: Activity) {
         (settings.parent as ViewGroup).removeView(settings)
         settings.addView(text("Ключ доступа не сохраняется этим экраном. Микрофон при выключенном экране и режим 24/7 пока не подтверждены."), 0)
         addPanel(settings)
-        val names = listOf("Разговор", "Задачи", "Память", "Команда", "Настройки")
+        val names = listOf(if (onUpdate == null) "Разговор" else "Обнова", "Задачи", "Память", "Команда", "Настройки")
         for (index in names.indices) {
             val tab = button(names[index]) {
                 if (index == 1 || index == 2) renderRecords(index == 1)
                 for (i in panels.indices) panels[i].visibility = if (i == index) View.VISIBLE else View.GONE
                 for (i in tabs.indices) tabs[i].isSelected = i == index
+                if (index == 0) onUpdate?.invoke()
             }.apply {
                 contentDescription = "workspace_tab_$index"
-                textSize = 12f
+                textSize = if (index == 0 && onUpdate != null) 11f else 12f
                 minWidth = 0
                 setPadding(2, 8, 2, 8)
                 setTextColor(Color.rgb(255, 227, 181))
                 backgroundTintList = tabBackground
             }
-            tabs.add(tab); navigation.addView(tab, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val weight = if (index == 0 && onUpdate != null) .8f else 1f
+            tabs.add(tab)
+            navigation.addView(tab, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight))
         }
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(shell) { view, insets ->
             val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
@@ -185,5 +188,6 @@ internal class LanaWorkspace(private val activity: Activity) {
         androidx.core.view.ViewCompat.requestApplyInsets(shell)
         for (i in panels.indices) panels[i].visibility = if (i == 0) View.VISIBLE else View.GONE
         tabs[0].isSelected = true
+        return tabs[0]
     }
 }

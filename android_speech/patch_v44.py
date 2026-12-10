@@ -573,7 +573,7 @@ class LanaConnectionCipherTest {
     workspace.write_text(ws)
     s=one(s, '        status = findViewById(R.id.statusText)', '''        status = findViewById(R.id.statusText)
         val presence = LanaPresenceView(this)
-        val presenceHeight = (resources.configuration.screenHeightDp * .64f).coerceIn(300f, 440f)
+        val presenceHeight = (resources.configuration.screenHeightDp * .70f).coerceIn(315f, 490f)
         (status.parent as? android.widget.LinearLayout)?.let { parent ->
             parent.addView(presence, parent.indexOfChild(status), android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT, (presenceHeight * resources.displayMetrics.density).toInt()))

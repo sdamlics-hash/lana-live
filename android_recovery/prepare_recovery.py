@@ -52,7 +52,9 @@ b=s.index('    private fun startVoice()',a)
 s=s[:a]+'    }\n'+s[b:]
 s=replace(s,'        restoreConnection()\n','')
 s=replace(s,'    private lateinit var serverUrl: EditText\n','')
-s=replace(s,'        // Offline candidate: no network updater.','        lanaUpdater.install(status)')
+s=replace(s,'        LanaWorkspace(this).mount()',
+    '        val updateTab = LanaWorkspace(this).mount { lanaUpdater.checkForUpdate() }')
+s=replace(s,'        // Offline candidate: no network updater.','        lanaUpdater.install(status, updateTab)')
 s=replace(s,'prefs.getString("voice_name","").orEmpty(),prefs.getInt("voice_rate",100)', 'prefs.getString("confirmed_offline_voice","").orEmpty(),prefs.getInt("voice_rate",100)')
 # Only show installed, local Russian voices. Selection is not approval.
 a=s.index('    private fun refreshVoiceChoices() {');b=s.index('    private fun applyVoicePreferences()',a)

@@ -69,3 +69,5 @@ CI 45811201252 успешно выполнил 100 сценариев истор
 
 ## 1101 offline conversation and enlarged scene
 Local source is based on signed offline 1071 (447a5f0) with the 1099 portraits and controls. Verified generation into the same Android application ID. Candidate 1101, rollback 1102 to 1099. Pending Android CI and physical Russian speech testing.
+
+Samsung 1099 screenshots confirm the date appeared as text after on-device recognition, followed by a speech output failure. 1101 now uses the compact “Обнова” tab as the first navigation entry and update control; the separate row is gone. Generated UI and three targeted tests passed. Real-device speech remains an acceptance check.
