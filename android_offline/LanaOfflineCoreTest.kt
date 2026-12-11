@@ -40,12 +40,20 @@ class LanaOfflineCoreTest {
 
     @Test fun recallsTheSavedLanaPlanOnlyWhenAskedForIt() {
         var reads = 0
-        val withPlan = LanaOfflineCore(fixed) { reads++; "Сначала проверяем голос." }
+        val withPlan = LanaOfflineCore(fixed, projectPlan = { reads++; "Сначала проверяем голос." })
         assertEquals(LanaOfflineCore.NEED_MODEL, withPlan.answer("Какой у нас план по отпуску?"))
         assertEquals(0, reads)
         assertEquals("Сначала проверяем голос.", withPlan.answer("Напомни план работы над Ланой."))
         assertEquals(1, reads)
     }
+    @Test fun repeatsLanasSavedAnswerWithoutRepeatingTheUsersWords() {
+        val history = "Вы: Вопрос\nЛана: Первый ответ.\nLANA: Последний ответ.\nВторая строка ответа.\nВы: Повтори ответ."
+        val reopened = LanaOfflineCore(fixed, conversationHistory = { history })
+        assertEquals("Последний ответ.\nВторая строка ответа.", reopened.answer("Лана, повтори ответ, пожалуйста"))
+        assertTrue(core.answer("Повтори ответ").contains("пока нет"))
+        assertEquals(LanaOfflineCore.NEED_MODEL, reopened.answer("Повтори объяснение про физику"))
+    }
+
     @Test fun unknownIsHonest() { assertEquals(LanaOfflineCore.NEED_MODEL,core.answer("Объясни квантовую физику")) }
     @Test fun blankAndLong() { assertTrue(core.answer(" ").contains("вопрос")); assertTrue(core.answer("я".repeat(4001)).contains("длинный")) }
     @Test fun offlineStatus() { assertTrue(core.answer("Режим работы").contains("не отправляются")) }

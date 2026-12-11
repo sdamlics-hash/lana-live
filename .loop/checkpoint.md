@@ -99,3 +99,5 @@ Samsung 1111 screenshot showed that local Qwen had misdirected a compliment back
 
 ## 1117
 Samsung was still on 1111 in the 11 December screenshot. The date reply was ready in 0 ms and speech started in 201 ms from the beginning of processing; the preceding reply took 4511 ms to prepare. Added local greetings for direct and repeated greetings without intercepting substantive questions. All 19 Kotlin offline-core tests passed.
+
+1117 also supports repeating the last reply from the existing conversation transcript, including saved multiline replies. Foreground and hands-free modes read the same persisted log, so reopening the app does not require the model to reconstruct the reply. All 20 offline-core tests passed. Signed APK and device verification are pending.
