@@ -37,6 +37,9 @@ class LanaOfflineCoreTest {
 
     @Test fun addsOnlyExplicitOperandsAndClarifiesAmbiguousRecognition() {
         assertEquals("10.", core.answer("Сколько будет 5 плюс 5?"))
+        assertEquals("10.", core.answer("Лана, сколько будет пять плюс пять?"))
+        assertEquals("17.", core.answer("двенадцать плюс 5 сколько получится"))
+        assertEquals(LanaOfflineCore.NEED_MODEL, core.answer("Объясни, почему пять плюс пять равно десяти"))
         assertEquals("7,5.", core.answer("Лана, 5,5 + 2 сколько будет?"))
         assertTrue(core.answer("5,5 сколько будет?").contains("одно число или два"))
         assertEquals(LanaOfflineCore.NEED_MODEL, core.answer("Объясни, что значит 5,5."))

@@ -12,7 +12,7 @@ internal class LanaOfflineCore(
     private val conversationHistory: () -> String = { "" },
 ) {
     private val addition = Regex(
-        """(?:сколько (?:будет|получится) )?([+-]?\d{1,12}(?:[.,]\d{1,8})?)\s*(?:плюс|\+)\s*([+-]?\d{1,12}(?:[.,]\d{1,8})?)(?: сколько (?:будет|получится))?"""
+        """(?:сколько (?:будет|получится) )?($OPERAND)\s*(?:плюс|\+)\s*($OPERAND)(?: сколько (?:будет|получится))?"""
     )
     private val ambiguousNumber = Regex(
         """(?:сколько (?:будет|получится) [+-]?\d{1,12}[,.]\d{1,8}|[+-]?\d{1,12}[,.]\d{1,8} сколько (?:будет|получится))"""
@@ -24,8 +24,8 @@ internal class LanaOfflineCore(
         val calculation = spoken.replace(Regex("""^(?:(?:лана|lana|ладно|скажи|пожалуйста)[,\s:]+)+"""), "")
             .trimEnd('.', '?', '!', '…').replace(Regex("""\s+"""), " ")
         addition.matchEntire(calculation)?.let { match ->
-            val left = match.groupValues[1].replace(',', '.').toBigDecimal()
-            val right = match.groupValues[2].replace(',', '.').toBigDecimal()
+            val left = operandValue(match.groupValues[1])
+            val right = operandValue(match.groupValues[2])
             return left.add(right).stripTrailingZeros().toPlainString().replace('.', ',') + "."
         }
         if (ambiguousNumber.matches(calculation)) {
@@ -78,6 +78,16 @@ internal class LanaOfflineCore(
         }
     }
     companion object {
+        private val spokenNumbers = listOf("ноль", "один", "два", "три", "четыре", "пять", "шесть",
+            "семь", "восемь", "девять", "десять", "одиннадцать", "двенадцать", "тринадцать",
+            "четырнадцать", "пятнадцать", "шестнадцать", "семнадцать", "восемнадцать", "девятнадцать", "двадцать")
+            .withIndex().associate { it.value to it.index }
+        private val OPERAND = """[+-]?\d{1,12}(?:[.,]\d{1,8})?|${spokenNumbers.keys.joinToString("|")}"""
+
+        private fun operandValue(value: String) = spokenNumbers[value]?.toBigDecimal()
+            ?: value.replace(',', '.').toBigDecimal()
+
+
         const val NEED_MODEL = "Для свободного разговора нужна локальная нейросеть. Она ещё не подключена. В облако ничего не отправлено."
         const val REPHRASE = "Я не уверена, что поняла. Можешь сказать чуть иначе?"
         fun boundedHistory(turns: List<LanaLegacyTurn>): List<LanaLegacyTurn> =
