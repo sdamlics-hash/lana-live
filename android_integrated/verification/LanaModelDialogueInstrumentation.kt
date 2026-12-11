@@ -52,13 +52,21 @@ class LanaModelDialogueInstrumentation : Instrumentation() {
                     check(folder.isShown && folder.performClick())
                     val plan = button("План работы")
                     check(plan.isShown && plan.performClick())
-                    check(walk(tree).filterIsInstance<android.widget.TextView>()
-                        .any { it.isShown && it.text.contains("Голос на Samsung") }) { "Plan was not displayed" }
+                    val displayedPlan = checkNotNull(walk(tree).filterIsInstance<android.widget.TextView>()
+                        .firstOrNull { it.isShown && it.text.contains("Голос на Samsung") }) {
+                        "Plan was not displayed"
+                    }.text.toString()
                     val archivedPlan = java.io.File(launched.filesDir, "project_lana/plan.txt")
-                    check(archivedPlan.readText().contains("GOLD Trading"))
-                    val reply = LanaOfflineCore(projectPlan = { LanaProjectPlan.shortAnswer(launched) })
-                        .answer("Напомни план работы над Ланой")
+                    check(archivedPlan.readText() == displayedPlan && displayedPlan.contains("GOLD Trading"))
+                    val offline = LanaOfflineCore(
+                        projectPlan = { LanaProjectPlan.shortAnswer(launched) },
+                        fullProjectPlan = { LanaProjectPlan.read(launched) },
+                    )
+                    val reply = offline.answer("Напомни план работы над Ланой")
                     check(reply.startsWith("Наш план:") && reply.contains("GOLD Trading"))
+                    check(offline.answer("Прочитай весь план работы") == displayedPlan) {
+                        "Full plan reply differs from the saved plan shown in Memory"
+                    }
                     check(launched.getPreferences(Activity.MODE_PRIVATE).edit().putString("voice_history",
                         "Вы: Какой статус?\nLANA: Тестовый ответ.\nВторая строка ответа.\nВы: Повтори последний ответ")
                         .commit())
