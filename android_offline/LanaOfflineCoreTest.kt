@@ -53,6 +53,14 @@ class LanaOfflineCoreTest {
         assertEquals("Сначала проверяем голос.", withPlan.answer("Напомни план работы над Ланой."))
         assertEquals(1, reads)
     }
+    @Test fun readsTheFullSavedPlanByExplicitRequest() {
+        val document = "План работы\n1. Голос\n2. Память\n3. ChatGPT"
+        val withPlan = LanaOfflineCore(fixed, fullProjectPlan = { document })
+        assertEquals(document, withPlan.answer("Лана, прочитай весь план работы, пожалуйста."))
+        assertEquals(LanaOfflineCore.NEED_MODEL, withPlan.answer("Прочитай план работы на неделю."))
+        assertTrue(core.answer("Прочитай план работы целиком.").contains("Проект Лана"))
+    }
+
     @Test fun repeatsLanasSavedAnswerWithoutRepeatingTheUsersWords() {
         val history = "Вы: Вопрос\nЛана: Первый ответ.\nLANA: Последний ответ.\nВторая строка ответа.\nВы: Повтори ответ."
         val reopened = LanaOfflineCore(fixed, conversationHistory = { history })

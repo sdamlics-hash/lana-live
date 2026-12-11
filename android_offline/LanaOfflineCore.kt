@@ -10,6 +10,7 @@ internal class LanaOfflineCore(
     private val clock: Clock = Clock.systemDefaultZone(),
     private val projectPlan: () -> String? = { null },
     private val conversationHistory: () -> String = { "" },
+    private val fullProjectPlan: () -> String? = { null },
 ) {
     private val addition = Regex(
         """(?:сколько (?:будет|получится) )?($OPERAND)\s*(?:плюс|\+)\s*($OPERAND)(?: сколько (?:будет|получится))?"""
@@ -73,7 +74,10 @@ internal class LanaOfflineCore(
             }
             "план работы над ланой", "какой у нас план по лане", "напомни план работы над ланой",
             "какой план работы над ланой" ->
-                projectPlan() ?: "Не получилось открыть план. Он находится в «Память» → «Проект Лана»."
+                projectPlan() ?: PLAN_UNAVAILABLE
+            "прочитай план работы", "прочитай план работы над ланой", "прочитай весь план работы",
+            "прочитай весь план работы над ланой", "прочитай план работы целиком" ->
+                fullProjectPlan()?.takeIf { it.isNotBlank() } ?: PLAN_UNAVAILABLE
             "ты работаешь без сервера", "режим работы", "ты в интернете" -> "Локальный режим. Запросы в облако не отправляются."
             else -> NEED_MODEL
         }
@@ -96,6 +100,7 @@ internal class LanaOfflineCore(
         }
 
     companion object {
+        private const val PLAN_UNAVAILABLE = "Не получилось открыть план. Он находится в «Память» → «Проект Лана»."
         private val recentHistoryQuestions = setOf("о чем мы говорили", "что мы обсуждали",
             "напомни о чем мы говорили", "напомни что мы обсуждали")
         private val spokenNumbers = listOf("ноль", "один", "два", "три", "четыре", "пять", "шесть",

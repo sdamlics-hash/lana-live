@@ -50,6 +50,7 @@ change('LanaMemoryTransfer.kt','    fun mount(panel: LinearLayout) {','''    pri
 # Use existing service and cancellation lifecycle for foreground and typed requests.
 change('MainActivity.kt','        speakFromLana(LanaOfflineCore().answer(question))','''        val local = LanaOfflineCore(
             projectPlan = { LanaProjectPlan.shortAnswer(this) },
+            fullProjectPlan = { runCatching { LanaProjectPlan.read(this) }.getOrNull() },
             conversationHistory = { getPreferences(MODE_PRIVATE).getString("voice_history", "").orEmpty() }
         ).answer(question)
         if(local!=LanaOfflineCore.NEED_MODEL){speakFromLana(local);return}
@@ -61,6 +62,7 @@ change('MainActivity.kt','        speakFromLana(LanaOfflineCore().answer(questio
 # The same route after screen detaches.
 change('LanaVoiceKeepAliveService.kt','                say(LanaOfflineCore().answer(text))','''                val local = LanaOfflineCore(
                     projectPlan = { LanaProjectPlan.shortAnswer(this@LanaVoiceKeepAliveService) },
+                    fullProjectPlan = { runCatching { LanaProjectPlan.read(this@LanaVoiceKeepAliveService) }.getOrNull() },
                     conversationHistory = {
                         getSharedPreferences(historyPreferences, MODE_PRIVATE).getString("voice_history", "").orEmpty()
                     }
