@@ -96,3 +96,6 @@ The Memory screen opens a dedicated “Проект Лана” folder with “�
 GOLD medallion opens a read-only report selector and displays the report timestamp and separate role counts. The animation travels from GOLD to Lana after a real V25 DEMO report has been read and validated. No background network connection is configured. Local generated-source checks and the parser tests passed; the activity and Android document-provider flow still need device verification.
 
 Samsung 1111 screenshot showed that local Qwen had misdirected a compliment back to the speaker. Added a fast local reply for the exact rapport phrases and clarified speaker roles for model-generated answers. All 18 offline-core tests passed. 1115 branch also has a signing and release workflow, pending its separate publication.
+
+## 1117
+Samsung was still on 1111 in the 11 December screenshot. The date reply was ready in 0 ms and speech started in 201 ms from the beginning of processing; the preceding reply took 4511 ms to prepare. Added local greetings for direct and repeated greetings without intercepting substantive questions. All 19 Kotlin offline-core tests passed.

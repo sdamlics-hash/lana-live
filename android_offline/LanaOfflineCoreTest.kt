@@ -11,7 +11,13 @@ class LanaOfflineCoreTest {
     @Test fun time() { assertTrue(core.answer("Лана, сколько времени?").contains("09:38")) }
     @Test fun timeVariant() { assertTrue(core.answer("LANA: сколько время сейчас!").contains("09:38")) }
     @Test fun date() { assertTrue(core.answer("Какое сегодня число?").contains("25 ноября 2026")) }
-    @Test fun greeting() { assertEquals("Я на связи.",core.answer("Доброе утро, Лана!")) }
+    @Test fun respondsNaturallyToTheMorningGreetingInTheSamsungTranscript() {
+        val morning = "Доброе утро! Как ты?"
+        assertEquals(morning, core.answer("Доброе утро, Лана!"))
+        assertEquals(morning, core.answer("Я говорю: доброе утро"))
+        assertEquals(LanaOfflineCore.NEED_MODEL, core.answer("Доброе утро, как мне лучше спланировать день?"))
+        assertEquals("Добрый вечер! Как прошёл день?", core.answer("Добрый вечер, Лана"))
+    }
     @Test fun conversationStatus() { assertTrue(core.answer("Как твои дела сегодня").contains("локальном")) }
     @Test fun samsungAcknowledgmentUsesALocalReply() {
         assertEquals("Пожалуйста.", core.answer("Ясно, спасибо."))
