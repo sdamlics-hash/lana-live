@@ -11,11 +11,11 @@ import java.util.concurrent.TimeUnit
 
 /** Runs the actual production inference code with a pinned model in an isolated test app. */
 class LanaModelDialogueInstrumentation : Instrumentation() {
-    private var folderMode = false
+    private var mode = ""
 
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
-        folderMode = arguments?.getString("mode") == "folder"
+        mode = arguments?.getString("mode").orEmpty()
         start()
     }
 
@@ -59,6 +59,9 @@ class LanaModelDialogueInstrumentation : Instrumentation() {
                     val reply = LanaOfflineCore(projectPlan = { LanaProjectPlan.shortAnswer(launched) })
                         .answer("Напомни план работы над Ланой")
                     check(reply.startsWith("Наш план:") && reply.contains("GOLD Trading"))
+                    check(launched.getPreferences(Activity.MODE_PRIVATE).edit().putString("voice_history",
+                        "Вы: Какой статус?\nLANA: Тестовый ответ.\nВторая строка ответа.\nВы: Повтори последний ответ")
+                        .commit())
                 }
             }
             checkNotNull(result).getOrThrow()
@@ -67,13 +70,32 @@ class LanaModelDialogueInstrumentation : Instrumentation() {
         }
     }
 
+    private fun verifyRepeat() {
+        val launched = startActivitySync(Intent(targetContext, MainActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        })
+        try {
+            val prefs = launched.getPreferences(Activity.MODE_PRIVATE)
+            val repeat = LanaOfflineCore(conversationHistory = {
+                prefs.getString("voice_history", "").orEmpty()
+            }).answer("Повтори последний ответ")
+            check(repeat == "Тестовый ответ.\nВторая строка ответа.") { "Saved reply was not recovered" }
+        } finally {
+            runOnMainSync { launched.finish() }
+        }
+    }
+
     override fun onStart() {
         var model: LanaLocalInference? = null
-        val label = if (folderMode) "LANA_FOLDER" else "LANA_REAL_MODEL"
+        val label = when (mode) {
+            "folder" -> "LANA_FOLDER"
+            "repeat" -> "LANA_REPEAT"
+            else -> "LANA_REAL_MODEL"
+        }
         val error = runCatching {
-            if (folderMode) {
-                verifyFolder()
-                return@runCatching
+            when (mode) {
+                "folder" -> { verifyFolder(); return@runCatching }
+                "repeat" -> { verifyRepeat(); return@runCatching }
             }
             runOnMainSync { model = LanaLocalInference(targetContext) }
             val inference = checkNotNull(model)
