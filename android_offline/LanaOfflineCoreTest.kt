@@ -18,7 +18,11 @@ class LanaOfflineCoreTest {
         assertEquals(LanaOfflineCore.NEED_MODEL, core.answer("Доброе утро, как мне лучше спланировать день?"))
         assertEquals("Добрый вечер! Как прошёл день?", core.answer("Добрый вечер, Лана"))
     }
-    @Test fun conversationStatus() { assertTrue(core.answer("Как твои дела сегодня").contains("локальном")) }
+    @Test fun keepsTheGreetingTurnNaturalWithoutInterceptingGeneralQuestions() {
+        assertTrue(core.answer("Как твои дела сегодня?").startsWith("Всё хорошо"))
+        assertEquals("Рада это слышать.", core.answer("У меня всё хорошо, спасибо"))
+        assertEquals(LanaOfflineCore.NEED_MODEL, core.answer("Как дела у команды GOLD?"))
+    }
     @Test fun samsungAcknowledgmentUsesALocalReply() {
         assertEquals("Пожалуйста.", core.answer("Ясно, спасибо."))
         assertEquals("Да, слышу тебя.", core.answer("Ладно, слышишь меня?"))
