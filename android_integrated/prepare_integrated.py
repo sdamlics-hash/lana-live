@@ -69,6 +69,15 @@ change('LanaVoiceKeepAliveService.kt','                say(LanaOfflineCore().ans
                 if(text.length>2400){say("Раздели длинный вопрос на части.");return}
                 conversation.ask(LanaRuntimeRequest("","",config.conversationId,text,text,false,emptyList()),voice,ticket)''')
 # Model service only, bounded local context. No legacy HTTP request.
+service = src/'LanaVoiceKeepAliveService.kt'
+service_text = service.read_text()
+recall_start = service_text.index('                if (LanaDialogueRecall.matches(text))')
+recall_end = service_text.index('                LanaDeviceClock.answer', recall_start)
+recall = service_text[recall_start:recall_end]
+service_text = service_text[:recall_start] + service_text[recall_end:]
+local_done = '                if(local!=LanaOfflineCore.NEED_MODEL){say(local);return}\n'
+assert service_text.count(local_done) == 1
+service.write_text(service_text.replace(local_done, local_done + recall))
 change('LanaRuntimeTransport.kt','    override fun ask(request: LanaRuntimeRequest, complete: (String?, String?) -> Unit): LanaConversationRuntime.Cancel {\n        complete(null,LanaOfflineCore.TEAM_DISABLED)\n        return LanaConversationRuntime.Cancel {}\n    }','''    private val inference=LanaLocalInference(context)
     private fun localScope(request:LanaRuntimeRequest)="offline-qwen3-v1|"+request.conversationId
     override fun ask(request: LanaRuntimeRequest, complete: (String?, String?) -> Unit): LanaConversationRuntime.Cancel {

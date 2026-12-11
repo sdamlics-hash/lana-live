@@ -61,6 +61,15 @@ class LanaOfflineCoreTest {
         assertEquals(LanaOfflineCore.NEED_MODEL, reopened.answer("Повтори объяснение про физику"))
     }
 
+    @Test fun readsRecentUserTurnsButDoesNotQuoteTheRecallCommand() {
+        val history = "Вы: Проверяем голос.\nLANA: Хорошо.\nВы: Обсуждаем память.\nВы: Лана, о чём мы говорили?"
+        val saved = LanaOfflineCore(fixed, conversationHistory = { history })
+        assertEquals("Вот твои недавние реплики: «Проверяем голос.»; «Обсуждаем память.».",
+            saved.answer("О чём мы говорили?"))
+        assertTrue(core.answer("Что мы обсуждали?").contains("пока нет"))
+        assertEquals(LanaOfflineCore.NEED_MODEL, saved.answer("Что мы обсуждали с врачом в прошлом году?"))
+    }
+
     @Test fun unknownIsHonest() { assertEquals(LanaOfflineCore.NEED_MODEL,core.answer("Объясни квантовую физику")) }
     @Test fun blankAndLong() { assertTrue(core.answer(" ").contains("вопрос")); assertTrue(core.answer("я".repeat(4001)).contains("длинный")) }
     @Test fun offlineStatus() { assertTrue(core.answer("Режим работы").contains("не отправляются")) }

@@ -32,12 +32,7 @@ internal class LanaOfflineCore(
             return "Ты имеешь в виду одно число или два числа? Если два, скажи, какое действие нужно."
         }
 
-        val q = spoken
-            .replace(Regex("[\\p{P}\\s]+"), " ").trim()
-            .replace(Regex("^(?:лана|lana|ладно) "), "")
-            .replace(Regex(" (?:лана|lana)$"), "")
-            .replace(Regex("^(?:(?:приятно|спасибо|скажи пожалуйста|скажи|пожалуйста) )+"), "")
-            .replace(Regex(" пожалуйста$"), "")
+        val q = normalizedQuestion(spoken)
         if (q.isBlank()) return "Скажи или напиши вопрос."
         val now = ZonedDateTime.now(clock)
         return when (q) {
@@ -66,10 +61,16 @@ internal class LanaOfflineCore(
             "что ты видишь на планшете", "что ты умеешь на планшете" ->
                 "Могу сказать дату и время, прочитать задачи и заметки из Ланы. Экран других приложений сейчас мне недоступен."
             "повтори ответ", "повтори последний ответ", "что ты только что сказала", "прочитай свой последний ответ" ->
-                conversationHistory().split(Regex("""(?m)(?=^(?:Вы|LANA|Лана): )"""))
-                    .lastOrNull { it.startsWith("LANA: ") || it.startsWith("Лана: ") }
-                    ?.substringAfter(": ")?.trim()?.takeIf { it.isNotBlank() }
+                savedTurns().lastOrNull { it.role == "assistant" }?.content
                     ?: "В переписке пока нет моего ответа, который можно повторить."
+            "о чем мы говорили", "что мы обсуждали", "напомни о чем мы говорили", "напомни что мы обсуждали" -> {
+                val recent = savedTurns().filter { it.role == "user" }
+                    .map { it.content.replace(Regex("""\s+"""), " ").take(125) }
+                    .filterNot { normalizedQuestion(it) in recentHistoryQuestions }
+                    .takeLast(3)
+                if (recent.isEmpty()) "В этой переписке пока нет предыдущих реплик."
+                else "Вот твои недавние реплики: " + recent.joinToString("; ") { "«$it»" } + "."
+            }
             "план работы над ланой", "какой у нас план по лане", "напомни план работы над ланой",
             "какой план работы над ланой" ->
                 projectPlan() ?: "Не получилось открыть план. Он находится в «Память» → «Проект Лана»."
@@ -77,7 +78,26 @@ internal class LanaOfflineCore(
             else -> NEED_MODEL
         }
     }
+    private fun normalizedQuestion(text: String) = text.lowercase(Locale.ROOT).replace('ё', 'е')
+        .replace(Regex("[\\p{P}\\s]+"), " ").trim()
+        .replace(Regex("^(?:лана|lana|ладно) "), "")
+        .replace(Regex(" (?:лана|lana)$"), "")
+        .replace(Regex("^(?:(?:приятно|спасибо|скажи пожалуйста|скажи|пожалуйста) )+"), "")
+        .replace(Regex(" пожалуйста$"), "")
+
+    private fun savedTurns(): List<LanaLegacyTurn> =
+        conversationHistory().split(Regex("""(?m)(?=^(?:Вы|LANA|Лана): )""")).mapNotNull { entry ->
+            val role = when {
+                entry.startsWith("Вы: ") -> "user"
+                entry.startsWith("LANA: ") || entry.startsWith("Лана: ") -> "assistant"
+                else -> return@mapNotNull null
+            }
+            entry.substringAfter(": ").trim().takeIf { it.isNotBlank() }?.let { LanaLegacyTurn(role, it) }
+        }
+
     companion object {
+        private val recentHistoryQuestions = setOf("о чем мы говорили", "что мы обсуждали",
+            "напомни о чем мы говорили", "напомни что мы обсуждали")
         private val spokenNumbers = listOf("ноль", "один", "два", "три", "четыре", "пять", "шесть",
             "семь", "восемь", "девять", "десять", "одиннадцать", "двенадцать", "тринадцать",
             "четырнадцать", "пятнадцать", "шестнадцать", "семнадцать", "восемнадцать", "девятнадцать", "двадцать")
