@@ -10,6 +10,8 @@ class LanaClaudeRouteTest {
         assertTrue(s.contains("Сандис"))
         assertTrue(s.contains("не извиняйся"))
         assertTrue(s.contains("последние реплики"))
+        assertTrue(s.contains("дружелюбная"))
+        assertTrue(s.contains("шути"))
     }
     @Test fun systemPromptWithoutOwnerHasNoName() {
         val s = LanaClaudeRoute.system("", "")
