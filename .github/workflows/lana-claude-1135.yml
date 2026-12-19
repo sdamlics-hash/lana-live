@@ -247,7 +247,7 @@ jobs:
           cp LANA-OFFLINE-1135.apk LANA-OFFLINE.apk
           gh release create lana-offline-1135 LANA-OFFLINE.apk LANA-ROLLBACK-1136.apk lana-wide.png lana-narrow.png \
             --target "$GITHUB_SHA" --title 'Лана 1135 — тёплый дружелюбный характер' --prerelease --latest=false \
-            --notes 'Подписанный APK поверх Ланы 1133: в запрос к GPT/Claude добавлен характер — тёплая, добрая, дружелюбная, с лёгкой улыбкой и редкой шуткой, коротко. Обновление 1133 до 1135 и откат 1136 проверены на эмуляторе. На Samsung нужно проверить отдельно.'
+            --notes 'Подписанный APK поверх Ланы 1133: в запрос к GPT/Claude добавлен характер — тёплая, добрая, уважительная, дружелюбная, с лёгкой улыбкой и редкой шуткой, коротко. Обновление 1133 до 1135 и откат 1136 проверены на эмуляторе. На Samsung нужно проверить отдельно.'
           curl -fsSL --retry 4 https://github.com/sdamlics-hash/lana-live/releases/download/lana-offline-1135/LANA-OFFLINE.apk -o /tmp/lana-public.apk
           cmp LANA-OFFLINE-1135.apk /tmp/lana-public.apk
       - name: Point the offline updater at the published APK
