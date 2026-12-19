@@ -22,6 +22,14 @@ class LanaAiLinkTest {
         assertEquals(LanaAiLink.Flow.NONE, l.flow(LanaAiLink.GPT, 2000 + LanaAiLink.BURST_MS + 1))
         assertTrue(l.online(LanaAiLink.GPT, 2000 + LanaAiLink.BURST_MS + 1))
     }
+    @Test fun fastReplyStillShowsStarsGoingOutFirst() {
+        val l = LanaAiLink()
+        l.request(LanaAiLink.GPT, 1000)
+        l.reply(LanaAiLink.GPT, 1100)
+        assertEquals(LanaAiLink.Flow.TO_AI, l.flow(LanaAiLink.GPT, 1500))
+        assertEquals(LanaAiLink.Flow.TO_LANA, l.flow(LanaAiLink.GPT, 1000 + LanaAiLink.MIN_OUT_MS + 100))
+        assertEquals(LanaAiLink.Flow.NONE, l.flow(LanaAiLink.GPT, 1000 + LanaAiLink.MIN_OUT_MS + LanaAiLink.BURST_MS + 1))
+    }
     @Test fun failureMakesOfflineAndStopsStars() {
         val l = LanaAiLink()
         l.reply(LanaAiLink.CLAUDE, 1000)

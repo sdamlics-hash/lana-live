@@ -220,16 +220,7 @@ internal class LanaPresenceView(context: Context) : View(context) {
         val nowMs = android.os.SystemClock.elapsedRealtime()
         val online = List(names.size) { LanaAiLink.shared.online(it, nowMs) }
         val gold = Color.rgb(245, 181, 78)
-        fun drawRoad(road: Path) {
-            orbit.style = Paint.Style.STROKE
-            orbit.strokeWidth = 22 * density
-            orbit.color = Color.argb(60, 245, 181, 78)
-            canvas.drawPath(road, orbit)
-            orbit.strokeWidth = 7 * density
-            orbit.color = gold
-            canvas.drawPath(road, orbit)
-            orbit.style = Paint.Style.FILL
-        }
+        fun drawRoad(road: Path) { /* lines removed by owner request: only stars travel */ }
         for (i in names.indices) {
             val x = w / 2 + (i - 1) * w * .34f
             val startY = nodeY + radius + 35 * density
@@ -245,11 +236,15 @@ internal class LanaPresenceView(context: Context) : View(context) {
             val flow = LanaAiLink.shared.flow(i, nowMs)
             if (flow != LanaAiLink.Flow.NONE) {
                 roadMeasure.setPath(road, false)
-                for (spark in 0..3) {
-                    val forward = (phase + spark * .25f) % 1f
+                orbit.style = Paint.Style.FILL
+                for (spark in 0..5) {
+                    val forward = (phase * 2f + spark * .16f) % 1f
                     val position = if (flow == LanaAiLink.Flow.TO_LANA) forward else 1 - forward
                     if (roadMeasure.getPosTan(position * roadMeasure.length, sparkPosition, null)) {
-                        drawStar(canvas, sparkPosition[0], sparkPosition[1], 4.2f * density, gold, orbit)
+                        val fade = 255 - spark * 30
+                        orbit.color = Color.argb(fade / 3, 255, 214, 120)
+                        canvas.drawCircle(sparkPosition[0], sparkPosition[1], 9 * density, orbit)
+                        drawStar(canvas, sparkPosition[0], sparkPosition[1], 6.5f * density, Color.argb(fade, 255, 240, 190), orbit)
                     }
                 }
             }
