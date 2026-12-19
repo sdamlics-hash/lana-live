@@ -33,4 +33,8 @@ internal object LanaNotesPrompt {
         val b = block(notes)
         return if (b.isEmpty()) system else system + "\n\n" + b
     }
+
+    /** System prompt plus facts and notes blocks (each only when non-empty). */
+    fun withMemory(system: String, facts: List<String>, notes: List<String>): String =
+        listOf(system, LanaFacts.promptBlock(facts), block(notes)).filter { it.isNotEmpty() }.joinToString("\n\n")
 }

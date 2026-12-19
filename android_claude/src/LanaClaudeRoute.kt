@@ -34,7 +34,15 @@ internal object LanaClaudeRoute {
         diagnostic: (String) -> Unit,
         fallback: () -> LanaConversationRuntime.Cancel,
     ): LanaConversationRuntime.Cancel {
-        LanaSmallTalk.reply(question, DEFAULT_ADDRESS, (SystemClock.elapsedRealtime() / 1000).toInt())?.let { local ->
+        val prefs = context.getSharedPreferences("lana_claude_v1", Context.MODE_PRIVATE)
+        val factsState = prefs.getString(LanaFacts.PREF, "[]") ?: "[]"
+        val local: String? = LanaSmallTalk.reply(question, DEFAULT_ADDRESS, (SystemClock.elapsedRealtime() / 1000).toInt())
+            ?: when {
+                LanaFacts.isListRequest(question) -> LanaFacts.speakList(LanaFacts.parse(factsState), DEFAULT_ADDRESS)
+                LanaFacts.isForgetLast(question) -> { prefs.edit().putString(LanaFacts.PREF, LanaFacts.removeLast(factsState)).apply(); "Хорошо, $DEFAULT_ADDRESS, забыла." }
+                else -> LanaFacts.extract(question)?.let { f -> prefs.edit().putString(LanaFacts.PREF, LanaFacts.add(factsState, f)).apply(); "Запомнила, $DEFAULT_ADDRESS." }
+            }
+        if (local != null) {
             Handler(Looper.getMainLooper()).post { runCatching { diagnostic("Ответ Ланы без запроса к ИИ: 0 токенов") }; complete(local, null) }
             return LanaConversationRuntime.Cancel { }
         }
@@ -43,15 +51,14 @@ internal object LanaClaudeRoute {
         val key = claudeKey ?: gptKey ?: return fallback()
         val gpt = claudeKey == null
         val name = if (gpt) "GPT" else "Claude"
-        val prefs = context.getSharedPreferences("lana_claude_v1", Context.MODE_PRIVATE)
         val budgetKey = if (gpt) "gpt_budget" else "budget"
         val budget = LanaClaudeBudget.restore(prefs.getString(budgetKey, "") ?: "", MAX_CALLS, MAX_TOKENS)
         val denied = budget.claim(LocalDate.now().toString(), ANSWER_TOKENS)
         if (denied != null) { runCatching { diagnostic("$name пропущен: $denied Отвечает локальная модель.") }; return fallback() }
         prefs.edit().putString(budgetKey, budget.state()).apply()
-        val prompt = if (prefs.getBoolean(LanaNotesPrompt.PREF_SHARE, false)) {
+        val prompt = if (prefs.getBoolean(LanaNotesPrompt.PREF_SHARE, true)) {
             val records = context.getSharedPreferences("lana_workspace_v1", Context.MODE_PRIVATE).getString("records", "") ?: ""
-            LanaNotesPrompt.withNotes(system(), LanaNotesPrompt.parseNotes(records))
+            LanaNotesPrompt.withMemory(system(), LanaFacts.parse(factsState), LanaNotesPrompt.parseNotes(records))
         } else system()
         val main = Handler(Looper.getMainLooper())
         val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)

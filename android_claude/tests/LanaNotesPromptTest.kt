@@ -24,4 +24,10 @@ class LanaNotesPromptTest {
         assertEquals(listOf("a", "b"), LanaNotesPrompt.parseNotes("{\"tasks\":[],\"notes\":[\"a\",\" \",\"b\"]}"))
         assertEquals(emptyList<String>(), LanaNotesPrompt.parseNotes("не json"))
     }
+    @Test fun withMemoryCombinesFactsAndNotes() {
+        val s = LanaNotesPrompt.withMemory("S", listOf("факт"), listOf("заметка"))
+        assertTrue(s.startsWith("S\n\n"))
+        assertTrue(s.contains("- факт") && s.contains("- заметка"))
+        assertEquals("S", LanaNotesPrompt.withMemory("S", emptyList(), emptyList()))
+    }
 }
