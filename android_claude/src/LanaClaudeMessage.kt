@@ -1,0 +1,45 @@
+package ai.dreibus.lanalive
+
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+
+/** Pure request/response logic for a direct Claude call. No network, no key storage here. */
+internal object LanaClaudeMessage {
+    const val ENDPOINT = "https://api.anthropic.com/v1/messages"
+    const val VERSION = "2023-06-01"
+    const val MAX_ANSWER_CHARS = 8000
+
+    fun request(model: String, system: String, userText: String, maxTokens: Int = 1024): String {
+        require(model.isNotBlank()) { "model" }
+        require(userText.isNotBlank()) { "text" }
+        require(maxTokens in 1..4096) { "max_tokens" }
+        val messages = JSONArray().put(JSONObject().put("role", "user").put("content", userText))
+        val body = JSONObject().put("model", model).put("max_tokens", maxTokens).put("messages", messages)
+        if (system.isNotBlank()) body.put("system", system)
+        return body.toString()
+    }
+
+    /** Returns the joined text blocks, or throws IllegalStateException with a short Russian reason. */
+    fun answer(raw: String): String {
+        val json = try { JSONObject(raw) } catch (_: JSONException) { throw IllegalStateException("Ответ Claude не разобран.") }
+        if (json.optString("type") == "error") throw IllegalStateException(describeError(json.optJSONObject("error")?.optString("type").orEmpty()))
+        val content = json.optJSONArray("content") ?: throw IllegalStateException("В ответе Claude нет текста.")
+        val out = StringBuilder()
+        for (i in 0 until content.length()) {
+            val block = content.optJSONObject(i) ?: continue
+            if (block.optString("type") == "text") out.append(block.optString("text"))
+        }
+        val text = out.toString().trim()
+        if (text.isEmpty()) throw IllegalStateException("Claude прислал пустой ответ.")
+        return if (text.length > MAX_ANSWER_CHARS) text.take(MAX_ANSWER_CHARS) else text
+    }
+
+    fun describeError(type: String): String = when (type) {
+        "authentication_error", "permission_error" -> "Ключ Claude не принят."
+        "rate_limit_error" -> "Claude просит подождать: превышен лимит запросов."
+        "overloaded_error", "api_error" -> "Claude сейчас перегружен. Повтор вручную."
+        "invalid_request_error" -> "Запрос к Claude отклонён как неверный."
+        else -> "Claude вернул ошибку."
+    }
+}
