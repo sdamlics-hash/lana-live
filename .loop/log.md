@@ -40,3 +40,7 @@ PENDING: Android CI and real Samsung storage/voice acceptance. No VM, Claude/Man
 
 ## 1101
 Generated the offline Android project from signed 1071 with the 1099 presence panel. Verified the generated panel uses the four bundled portraits and labels helpers as offline. Checked that generated transport uses LanaLocalInference and recognition uses the on-device recognizer. The Kotlin/Android signing workflow is configured to run the pinned Qwen instrumentation in airplane mode, then verify upgrade from 1099 and rollback.
+
+## 2026-12-19 Claude: direct Claude call (stage 1), branch claude/plan-20261219
+Baseline work/lana-greeting-1117 @ 2e519c0. Added android_claude: LanaClaudeMessage (request/parse), LanaClaudeClient (one call, no retry, key as parameter), LanaClaudeBudget (daily calls/tokens cap), LanaClaudeKeyStore (Android Keystore AES-GCM, noBackupFilesDir). Python tests from handoff re-run: gateway 44 OK, core 51 OK. Kotlin NOT compiled or tested locally (no kotlinc); Android CI must run these tests. Not wired into the app; no network calls made; no key exists.
+Next: wire into generated project via a patch script, CI run, show real status only after a real reply.
