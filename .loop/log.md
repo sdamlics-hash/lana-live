@@ -63,3 +63,6 @@ Run 50478186673 (1121): verify, verify-local-model, publish-download SUCCESS; 11
 Beep fix 1121 confirmed by owner ("пищалку убрала"). Added LanaClaudeRoute: free (non-rule) questions go to Claude (sonnet, 250 tokens, last 6 turns) if a key exists and the daily budget (100 calls / 30000 tokens) allows; any failure falls back to local Qwen, no retry. Rule answers (arithmetic, date) stay local.
 CI run 50479297344: JVM tests OK; Android build FAILED: @Volatile on local variables (Kotlin error). Fixed with AtomicBoolean/AtomicReference; rerun pending.
 Run 50479828819 (1123): verify, verify-local-model, publish-download SUCCESS; 1121->1123 upgrade and rollback 1124 (code of 1121) on emulator; channel manifest 1123 matches downloaded APK (checked independently). Claude path not exercised live: no key. Not tested on Samsung.
+
+## 2026-12-19 GPT path (owner's OpenAI account has API balance $9.90, auto-reload OFF; screenshot 13:11)
+Added GPT provider (gpt-4.1-mini, chat completions) next to Claude: LanaGptMessage/Client/Settings, key store parametrised by provider (Claude file/alias unchanged), route order Claude key -> GPT key -> local model. Separate daily budget counters. Tests: LanaGptTest. Needs CI; no key exists yet; no paid call made.

@@ -24,8 +24,8 @@ jobs:
           set -e
           P=/tmp/claude-module
           mkdir -p $P/src/main/kotlin $P/src/test/kotlin
-          for f in LanaClaudeMessage LanaClaudeClient LanaClaudeBudget; do cp android_claude/src/$f.kt $P/src/main/kotlin/; done
-          for f in LanaClaudeMessageTest LanaClaudeClientTest LanaClaudeBudgetTest; do cp android_claude/tests/$f.kt $P/src/test/kotlin/; done
+          for f in LanaClaudeMessage LanaClaudeClient LanaClaudeBudget LanaGptMessage LanaGptClient; do cp android_claude/src/$f.kt $P/src/main/kotlin/; done
+          for f in LanaClaudeMessageTest LanaClaudeClientTest LanaClaudeBudgetTest LanaGptTest; do cp android_claude/tests/$f.kt $P/src/test/kotlin/; done
           cat > $P/settings.gradle.kts <<'EOK'
           rootProject.name = "claude-module"
           EOK

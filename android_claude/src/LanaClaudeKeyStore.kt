@@ -12,8 +12,9 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /** Claude API key, encrypted with an Android Keystore AES key. Never logged; excluded from backups. */
-internal class LanaClaudeKeyStore(context: Context) {
-    private val file = File(context.noBackupFilesDir, "lana-claude-key.enc")
+internal class LanaClaudeKeyStore(context: Context, private val provider: String = "claude") {
+    private val file = File(context.noBackupFilesDir, "lana-$provider-key.enc")
+    private val alias = "lana_${provider}_key"
 
     fun hasKey(): Boolean = file.isFile
 
@@ -40,14 +41,13 @@ internal class LanaClaudeKeyStore(context: Context) {
 
     private fun secret(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        (ks.getKey(alias, null) as? SecretKey)?.let { return it }
         val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        gen.init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+        gen.init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256).build())
         return gen.generateKey()
     }
 
-    private companion object { const val ALIAS = "lana_claude_key" }
 }
