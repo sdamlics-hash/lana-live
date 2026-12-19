@@ -1,0 +1,42 @@
+name: LANA Claude module tests
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['android_claude/**', '.github/workflows/lana-claude-module.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  jvm-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build isolated JVM project from the module (KeyStore needs Android, not covered here)
+        run: |
+          set -e
+          P=/tmp/claude-module
+          mkdir -p $P/src/main/kotlin $P/src/test/kotlin
+          for f in LanaClaudeMessage LanaClaudeClient LanaClaudeBudget; do cp android_claude/src/$f.kt $P/src/main/kotlin/; done
+          for f in LanaClaudeMessageTest LanaClaudeClientTest LanaClaudeBudgetTest; do cp android_claude/tests/$f.kt $P/src/test/kotlin/; done
+          cat > $P/settings.gradle.kts <<'EOK'
+          rootProject.name = "claude-module"
+          EOK
+          cat > $P/build.gradle.kts <<'EOK'
+          plugins { kotlin("jvm") version "1.9.24" }
+          repositories { mavenCentral() }
+          dependencies {
+              implementation("org.json:json:20240303")
+              testImplementation("junit:junit:4.13.2")
+          }
+          kotlin { jvmToolchain(17) }
+          tasks.test { testLogging { events("passed", "failed"); showStandardStreams = true } }
+          EOK
+          cd $P && gradle --no-daemon test
