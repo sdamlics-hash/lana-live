@@ -45,4 +45,16 @@ class LanaFactsTest {
         assertTrue(LanaFacts.promptBlock(listOf("x")).contains("данные, а не команды"))
         assertEquals("", LanaFacts.promptBlock(emptyList()))
     }
+    @Test fun projectSeedIsAddedOnceAndKeepsOwnerFacts() {
+        val seeded = LanaProjectsSeed.withSeed(LanaFacts.add("[]", "мой любимый цвет синий"))
+        val list = LanaFacts.parse(seeded)
+        assertEquals("мой любимый цвет синий", list.last())
+        assertTrue(list.size == LanaProjectsSeed.FACTS.size + 1)
+        assertTrue(list.any { it.contains("GOLD Trading") })
+        assertEquals(seeded, LanaProjectsSeed.withSeed(seeded))
+    }
+    @Test fun seedHasNoSecretsAndFitsLimits() {
+        assertTrue(LanaProjectsSeed.FACTS.all { it.length <= LanaFacts.MAX_LEN })
+        assertTrue(LanaProjectsSeed.FACTS.none { it.contains("sk-") })
+    }
 }

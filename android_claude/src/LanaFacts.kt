@@ -8,7 +8,7 @@ internal object LanaFacts {
     const val PREF = "facts"
     const val MAX_FACTS = 500
     const val MAX_LEN = 300
-    const val MAX_PROMPT_CHARS = 3000
+    const val MAX_PROMPT_CHARS = 4000
 
     fun parse(state: String): List<String> = try {
         val a = JSONArray(state); (0 until a.length()).mapNotNull { (a.opt(it) as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }

@@ -7,7 +7,7 @@ out = Path(sys.argv[1]).resolve()
 subprocess.run([sys.executable, str(ROOT / 'android_recovery/prepare_recovery.py'), str(out)], check=True)
 src = out / 'app/src/main/java/ai/dreibus/lanalive'
 tests = out / 'app/src/test/java/ai/dreibus/lanalive'
-for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt', 'LanaAiLink.kt', 'LanaNotesPrompt.kt', 'LanaSmallTalk.kt', 'LanaFacts.kt', 'LanaSettingsChapters.kt'):
+for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt', 'LanaAiLink.kt', 'LanaNotesPrompt.kt', 'LanaSmallTalk.kt', 'LanaFacts.kt', 'LanaSettingsChapters.kt', 'LanaProjectsSeed.kt', 'LanaFactsPanel.kt'):
     assert not (src / name).exists(), name
     shutil.copyfile(ROOT / 'android_claude/src' / name, src / name)
 # Replace the presence view with the live-link version (status from real replies, stars only during requests).
@@ -43,4 +43,20 @@ change('LanaRuntimeTransport.kt',
 # Settings column regrouped into collapsible chapters (safe no-op if the layout differs).
 change('LanaWorkspace.kt', '        LanaDialogueSettings.mount(activity,settings)\n        addPanel(settings)',
        '        LanaDialogueSettings.mount(activity,settings)\n        LanaSettingsChapters.apply(settings)\n        addPanel(settings)')
+
+# 1141: visible typed-input text, thousands of tasks/notes instead of 100, facts list in the Memory tab.
+change('LanaTypedDialogue.kt', '            hint = "Вопрос или команда текстом"\n',
+       '            hint = "Вопрос или команда текстом"\n            setTextColor(android.graphics.Color.WHITE); setHintTextColor(android.graphics.Color.rgb(176, 176, 184))\n')
+change('LanaWorkspace.kt', 'require(loadedTasks.length() <= 100 && loadedNotes.length() <= 100)',
+       'require(loadedTasks.length() <= 5000 && loadedNotes.length() <= 5000)')
+change('LanaWorkspace.kt', 'if (records.length() >= 100) { notice("Лимит — 100 записей в разделе."); return@button }',
+       'if (records.length() >= 5000) { notice("Лимит — 5000 записей в разделе."); return@button }')
+change('LanaLocalWorkspace.kt', 'require(tasks.length() <= 100 && notes.length() <= 100)',
+       'require(tasks.length() <= 5000 && notes.length() <= 5000)')
+change('LanaLocalWorkspace.kt', 'if (list.length() >= 100) return "В разделе уже сто записей. Новая запись не добавлена."',
+       'if (list.length() >= 5000) return "В разделе уже пять тысяч записей. Новая запись не добавлена."')
+change('LanaMemoryBackup.kt', 'require(tasks.length() <= 100 && notes.length() <= 100)',
+       'require(tasks.length() <= 5000 && notes.length() <= 5000)')
+change('LanaWorkspace.kt', '        if (!taskMode) addProjectFolder(panel)\n',
+       '        if (!taskMode) addProjectFolder(panel)\n        if (!taskMode) LanaFactsPanel.addTo(activity, panel)\n')
 print('Claude module added and mounted in Settings:', out)
