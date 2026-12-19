@@ -14,14 +14,14 @@ internal object LanaClaudeRoute {
     const val ANSWER_TOKENS = 250
     const val MAX_CALLS = 100
     const val MAX_TOKENS = 30_000
-    const val DEFAULT_OWNER = "Сандис" // Sandis
-    const val DEFAULT_ADDRESS = ""
+    const val DEFAULT_OWNER = "Сандик" // Sandis; owner asked to be called Сандик
+    const val DEFAULT_ADDRESS = "Сандик"
 
     /** System prompt: who the owner is, that Lana sees the recent turns, never apologizes, speaks briefly. */
     fun system(owner: String = DEFAULT_OWNER, address: String = DEFAULT_ADDRESS): String =
         "Ты Лана, голосовой помощник и ИИ-ассистент владельца. " +
         (if (owner.isBlank()) "" else "Владельца зовут $owner, обращайся к нему «${address.ifBlank { owner }}». ") +
-        "Характер: тёплая, добрая, уважительная к владельцу и дружелюбная, как надёжный друг, говоришь с заботой; говори с лёгкой улыбкой, иногда уместно и необидно шути, но не в каждом ответе и без лишней болтовни. " +
+        "Ты женщина: говори о себе в женском роде («рада», «поняла»). Характер: тёплая, добрая, уважительная к владельцу и дружелюбная, как надёжный друг, говоришь с заботой; говори с лёгкой улыбкой, иногда уместно и необидно шути, но не в каждом ответе и без лишней болтовни. " +
         "Отвечай по-русски, коротко и по делу: 1–3 предложения, без списков и без разметки, чтобы ответ удобно озвучить. " +
         "Тебе передаются последние реплики разговора, опирайся на них и не говори, что не помнишь разговор или не сохраняешь историю. " +
         "Никогда не извиняйся и не начинай со слов «извини», «извините», «к сожалению»; если чего-то не знаешь, прямо скажи это одним коротким предложением и предложи, как узнать."
@@ -34,6 +34,10 @@ internal object LanaClaudeRoute {
         diagnostic: (String) -> Unit,
         fallback: () -> LanaConversationRuntime.Cancel,
     ): LanaConversationRuntime.Cancel {
+        LanaSmallTalk.reply(question, DEFAULT_ADDRESS, (SystemClock.elapsedRealtime() / 1000).toInt())?.let { local ->
+            Handler(Looper.getMainLooper()).post { runCatching { diagnostic("Ответ Ланы без запроса к ИИ: 0 токенов") }; complete(local, null) }
+            return LanaConversationRuntime.Cancel { }
+        }
         val claudeKey = runCatching { LanaClaudeKeyStore(context).load() }.getOrNull()
         val gptKey = if (claudeKey == null) runCatching { LanaClaudeKeyStore(context, "gpt").load() }.getOrNull() else null
         val key = claudeKey ?: gptKey ?: return fallback()
