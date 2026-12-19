@@ -12,18 +12,20 @@ internal object LanaClaudeMessage {
     const val MAX_TURNS = 6
     const val MAX_TURN_CHARS = 1500
 
-    fun request(model: String, system: String, userText: String, maxTokens: Int = 1024): String {
+    fun request(model: String, system: String, userText: String, maxTokens: Int = 1024, fast: Boolean = true): String {
         require(model.isNotBlank()) { "model" }
         require(userText.isNotBlank()) { "text" }
         require(maxTokens in 1..4096) { "max_tokens" }
         val messages = JSONArray().put(JSONObject().put("role", "user").put("content", userText))
         val body = JSONObject().put("model", model).put("max_tokens", maxTokens).put("messages", messages)
         if (system.isNotBlank()) body.put("system", system)
+        // Sonnet 5.5 thinks up front by default (slow). "between_tools" is its lowest setting: no up-front thinking.
+        if (fast) body.put("thinking", JSONObject().put("type", "between_tools"))
         return body.toString()
     }
 
     /** Conversation request: last turns (role "user"/"assistant") plus the new question; roles are made to alternate. */
-    fun requestWithHistory(model: String, system: String, turns: List<Pair<String, String>>, question: String, maxTokens: Int = 300): String {
+    fun requestWithHistory(model: String, system: String, turns: List<Pair<String, String>>, question: String, maxTokens: Int = 300, fast: Boolean = true): String {
         require(model.isNotBlank()) { "model" }
         require(question.isNotBlank()) { "text" }
         require(maxTokens in 1..4096) { "max_tokens" }
@@ -40,6 +42,8 @@ internal object LanaClaudeMessage {
         for ((role, text) in merged) messages.put(JSONObject().put("role", role).put("content", text.take(MAX_TURN_CHARS)))
         val body = JSONObject().put("model", model).put("max_tokens", maxTokens).put("messages", messages)
         if (system.isNotBlank()) body.put("system", system)
+        // Sonnet 5.5 thinks up front by default (slow). "between_tools" is its lowest setting: no up-front thinking.
+        if (fast) body.put("thinking", JSONObject().put("type", "between_tools"))
         return body.toString()
     }
 

@@ -7,13 +7,13 @@ out = Path(sys.argv[1]).resolve()
 subprocess.run([sys.executable, str(ROOT / 'android_recovery/prepare_recovery.py'), str(out)], check=True)
 src = out / 'app/src/main/java/ai/dreibus/lanalive'
 tests = out / 'app/src/test/java/ai/dreibus/lanalive'
-for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt', 'LanaAiLink.kt', 'LanaNotesPrompt.kt', 'LanaSmallTalk.kt', 'LanaFacts.kt', 'LanaSettingsChapters.kt', 'LanaProjectsSeed.kt', 'LanaFactsPanel.kt'):
+for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt', 'LanaAiLink.kt', 'LanaNotesPrompt.kt', 'LanaSmallTalk.kt', 'LanaFacts.kt', 'LanaSettingsChapters.kt', 'LanaProjectsSeed.kt', 'LanaFactsPanel.kt', 'LanaFactsMirror.kt'):
     assert not (src / name).exists(), name
     shutil.copyfile(ROOT / 'android_claude/src' / name, src / name)
 # Replace the presence view with the live-link version (status from real replies, stars only during requests).
 assert (src / 'LanaPresenceView.kt').exists()
 shutil.copyfile(ROOT / 'android_claude/src/LanaPresenceView.kt', src / 'LanaPresenceView.kt')
-for name in ('LanaClaudeMessageTest.kt', 'LanaClaudeClientTest.kt', 'LanaClaudeBudgetTest.kt', 'LanaGptTest.kt', 'LanaClaudeRouteTest.kt', 'LanaAiLinkTest.kt', 'LanaNotesPromptTest.kt', 'LanaSmallTalkTest.kt', 'LanaFactsTest.kt', 'LanaSettingsChaptersTest.kt'):
+for name in ('LanaClaudeMessageTest.kt', 'LanaClaudeClientTest.kt', 'LanaClaudeBudgetTest.kt', 'LanaGptTest.kt', 'LanaClaudeRouteTest.kt', 'LanaAiLinkTest.kt', 'LanaNotesPromptTest.kt', 'LanaSmallTalkTest.kt', 'LanaFactsTest.kt', 'LanaSettingsChaptersTest.kt', 'LanaFactsMirrorTest.kt'):
     shutil.copyfile(ROOT / 'android_claude/tests' / name, tests / name)
 p = src / 'LanaMemoryTransfer.kt'
 text = p.read_text()
@@ -59,4 +59,13 @@ change('LanaMemoryBackup.kt', 'require(tasks.length() <= 100 && notes.length() <
        'require(tasks.length() <= 5000 && notes.length() <= 5000)')
 change('LanaWorkspace.kt', '        if (!taskMode) addProjectFolder(panel)\n',
        '        if (!taskMode) addProjectFolder(panel)\n        if (!taskMode) LanaFactsPanel.addTo(activity, panel)\n')
+
+# 1143: «Запомни: …» also becomes a fact; Team tab explained.
+change('LanaLocalWorkspace.kt',
+       'return save() ?: if (note != null) "Запомнила на этом планшете. Заметка не передаётся помощникам без твоего выбора." else "Задача сохранена на этом планшете."',
+       'return save() ?: if (note != null) { if (LanaFactsMirror.add(note)) "Запомнила на этом планшете и добавила в факты, Сандик." else "Запомнила на этом планшете. Заметка не передаётся помощникам без твоего выбора." } else "Задача сохранена на этом планшете."')
+change('LanaWorkspace.kt', '    fun mount(updateControl: View? = null) {\n        read()\n',
+       '    fun mount(updateControl: View? = null) {\n        read()\n        LanaFactsMirror.install(activity)\n')
+change('LanaWorkspace.kt', '        addPanel(team)\n',
+       '        team.addView(text("Что такое «Команда». Здесь ты даёшь задание помощникам ИИ, а Лана показывает их ответы на проверку. Сейчас задания уходят помощнику ChatGPT через сервер. Claude отвечает в разговоре напрямую; в «Команду» его подключу в следующей версии. Gemini и бот GOLD пока не подключены. Сами по себе ответы ничего не выполняют: решаешь ты. Пример: «Передай команде задание: …»."), 0)\n        addPanel(team)\n')
 print('Claude module added and mounted in Settings:', out)

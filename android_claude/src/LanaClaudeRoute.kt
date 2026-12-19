@@ -71,7 +71,15 @@ internal object LanaClaudeRoute {
             val result = runCatching {
                 val turns = previous.map { it.role to it.content }
                 if (gpt) LanaGptClient().askBody(key, LanaGptMessage.request(GPT_MODEL, prompt, turns, question, ANSWER_TOKENS))
-                else LanaClaudeClient().askBody(key, LanaClaudeMessage.requestWithHistory(MODEL, prompt, turns, question, ANSWER_TOKENS))
+                else {
+                    val client = LanaClaudeClient()
+                    try { client.askBody(key, LanaClaudeMessage.requestWithHistory(MODEL, prompt, turns, question, ANSWER_TOKENS)) }
+                    catch (e: IllegalStateException) {
+                        // A rejected request costs nothing; retry once in the plain form without the speed setting.
+                        if (e.message == LanaClaudeMessage.describeError("invalid_request_error")) client.askBody(key, LanaClaudeMessage.requestWithHistory(MODEL, prompt, turns, question, ANSWER_TOKENS, fast = false))
+                        else throw e
+                    }
+                }
             }
             main.post {
                 if (cancelled.get()) return@post

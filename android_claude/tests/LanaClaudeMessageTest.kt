@@ -53,4 +53,11 @@ class LanaClaudeHistoryTest {
         val m = JSONObject(LanaClaudeMessage.requestWithHistory("m", "", turns, "q")).getJSONArray("messages")
         assertTrue(m.length() <= LanaClaudeMessage.MAX_TURNS + 1)
     }
+    @Test fun fastModeTurnsOffUpFrontThinkingAndPlainModeDoesNot() {
+        val fast = JSONObject(LanaClaudeMessage.requestWithHistory("m", "s", emptyList(), "q"))
+        assertEquals("between_tools", fast.getJSONObject("thinking").getString("type"))
+        val plain = JSONObject(LanaClaudeMessage.requestWithHistory("m", "s", emptyList(), "q", fast = false))
+        assertFalse(plain.has("thinking"))
+        assertEquals("between_tools", JSONObject(LanaClaudeMessage.request("m", "s", "q")).getJSONObject("thinking").getString("type"))
+    }
 }
