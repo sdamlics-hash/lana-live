@@ -62,3 +62,4 @@ Run 50478186673 (1121): verify, verify-local-model, publish-download SUCCESS; 11
 ## 2026-12-19 Claude routing for free questions (owner: speech too slow, wants Claude/Gemini to help in seconds)
 Beep fix 1121 confirmed by owner ("пищалку убрала"). Added LanaClaudeRoute: free (non-rule) questions go to Claude (sonnet, 250 tokens, last 6 turns) if a key exists and the daily budget (100 calls / 30000 tokens) allows; any failure falls back to local Qwen, no retry. Rule answers (arithmetic, date) stay local.
 CI run 50479297344: JVM tests OK; Android build FAILED: @Volatile on local variables (Kotlin error). Fixed with AtomicBoolean/AtomicReference; rerun pending.
+Run 50479828819 (1123): verify, verify-local-model, publish-download SUCCESS; 1121->1123 upgrade and rollback 1124 (code of 1121) on emulator; channel manifest 1123 matches downloaded APK (checked independently). Claude path not exercised live: no key. Not tested on Samsung.
