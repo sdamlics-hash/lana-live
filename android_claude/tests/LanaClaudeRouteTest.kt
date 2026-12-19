@@ -1,0 +1,18 @@
+package ai.dreibus.lanalive
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LanaClaudeRouteTest {
+    @Test fun systemPromptNamesOwnerAndForbidsApologies() {
+        val s = LanaClaudeRoute.system()
+        assertTrue(s.contains("Сандис"))
+        assertTrue(s.contains("не извиняйся"))
+        assertTrue(s.contains("последние реплики"))
+    }
+    @Test fun systemPromptWithoutOwnerHasNoName() {
+        val s = LanaClaudeRoute.system("", "")
+        assertFalse(s.contains("зовут"))
+    }
+}

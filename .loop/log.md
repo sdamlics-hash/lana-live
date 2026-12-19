@@ -68,3 +68,8 @@ Run 50479828819 (1123): verify, verify-local-model, publish-download SUCCESS; 11
 Added GPT provider (gpt-4.1-mini, chat completions) next to Claude: LanaGptMessage/Client/Settings, key store parametrised by provider (Claude file/alias unchanged), route order Claude key -> GPT key -> local model. Separate daily budget counters. Tests: LanaGptTest. Needs CI; no key exists yet; no paid call made.
 CI: android-build failed: in LanaClaudeRoute the new local `name` shadowed Thread.name ('val' cannot be reassigned). Fixed with this.name; rerun.
 Run 50486340087 (1125): verify, verify-local-model, publish-download SUCCESS; 1123->1125 and rollback 1126 (code of 1123) on emulator; channel manifest 1125 matches downloaded APK (independent check). No key, no paid call, not tested on Samsung.
+
+## 2026-12-19 13:55 — версия 1127 (имя владельца, история, без извинений)
+- GPT подтверждён статистикой OpenAI: 5 запросов, 862 токена, 0,00045 $ (лимит ключа 5 $/мес).
+- Правка: LanaClaudeRoute.system() — имя Сандис, опора на последние реплики, запрет извинений; тест LanaClaudeRouteTest.
+- Workflow lana-claude-1127.yml: кандидат 1127, откат 1128 = код 1125 (95967f7).

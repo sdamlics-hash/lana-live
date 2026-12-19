@@ -10,7 +10,7 @@ tests = out / 'app/src/test/java/ai/dreibus/lanalive'
 for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt'):
     assert not (src / name).exists(), name
     shutil.copyfile(ROOT / 'android_claude/src' / name, src / name)
-for name in ('LanaClaudeMessageTest.kt', 'LanaClaudeClientTest.kt', 'LanaClaudeBudgetTest.kt', 'LanaGptTest.kt'):
+for name in ('LanaClaudeMessageTest.kt', 'LanaClaudeClientTest.kt', 'LanaClaudeBudgetTest.kt', 'LanaGptTest.kt', 'LanaClaudeRouteTest.kt'):
     shutil.copyfile(ROOT / 'android_claude/tests' / name, tests / name)
 p = src / 'LanaMemoryTransfer.kt'
 text = p.read_text()
