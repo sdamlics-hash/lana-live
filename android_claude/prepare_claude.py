@@ -7,7 +7,7 @@ out = Path(sys.argv[1]).resolve()
 subprocess.run([sys.executable, str(ROOT / 'android_recovery/prepare_recovery.py'), str(out)], check=True)
 src = out / 'app/src/main/java/ai/dreibus/lanalive'
 tests = out / 'app/src/test/java/ai/dreibus/lanalive'
-for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt'):
+for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt'):
     assert not (src / name).exists(), name
     shutil.copyfile(ROOT / 'android_claude/src' / name, src / name)
 for name in ('LanaClaudeMessageTest.kt', 'LanaClaudeClientTest.kt', 'LanaClaudeBudgetTest.kt'):
@@ -17,4 +17,14 @@ text = p.read_text()
 anchor = '        offlineSetup.mount(panel)'
 assert text.count(anchor) == 1, 'Unexpected anchor'
 p.write_text(text.replace(anchor, anchor + '\n        LanaClaudeSettings(activity).mount(panel)'))
+def change(name, old, new):
+    f = src / name
+    t = f.read_text()
+    assert t.count(old) == 1, 'Unexpected anchor: ' + old[:80]
+    f.write_text(t.replace(old, new))
+# Silence the system recognizer start/stop beeps.
+change('LanaServiceRecognizer.kt', '            recognizer!!.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {',
+       '            LanaBeepGuard.mute(context)\n            recognizer!!.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {')
+change('LanaServiceRecognizer.kt', '    private fun clearAttempt(destroy: Boolean, cancelCurrent: Boolean = true) {\n',
+       '    private fun clearAttempt(destroy: Boolean, cancelCurrent: Boolean = true) {\n        LanaBeepGuard.releaseSoon()\n')
 print('Claude module added and mounted in Settings:', out)

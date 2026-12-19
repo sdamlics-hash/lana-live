@@ -53,3 +53,7 @@ Next: signed candidate 1119 with rollback 1120 on the same certificate (needs ow
 ## 2026-12-19 Lana 1119 published (owner standing approval given 11:32 for signed, same-package, higher-versionCode, rollback-backed, green-CI releases)
 Branch work/lana-claude-1119, workflow run 50476789250: verify, verify-local-model, publish-download all SUCCESS. Emulator: 1117 -> 1119 update and rollback 1120 (code of 1117) installed; certificate equality with released 1048 checked in CI. Release lana-offline-1119; channel manifest versionCode 1119, sha256 4614163b...65de7, size 67170393 — independently compared with the downloaded APK: match. Not tested on Samsung. No key, no paid call made.
 Next on tablet: green button -> 1119 -> Settings -> Claude block. Real Claude call only with the owner's separate approval and his own key.
+
+## 2026-12-19 Owner report on 1119 (installed, shows 1119): recognizer beeps on every listen start/stop; free answers take ~6.3 s (Qwen 0.6B, CPU); wrong answer to "как меня зовут"; Claude status offline (expected: no key).
+Cause of beeps (hypothesis, not proven): the Android system recognizer's own earcons; the app contains no sound code (grep). Change: LanaBeepGuard mutes notification+system streams (only if audible) while listening, restores 1.5 s after. Candidate 1121, rollback 1122 = code of 1119 (commit 16272a4). Needs Samsung check. If beeps remain, the earcon is on another stream (music) - extend guard.
+Speed: not changed; CPU backend + 0.6B model is the limit. Direction: route free questions to Claude (needs the owner's key).
