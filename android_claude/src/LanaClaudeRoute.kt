@@ -44,6 +44,10 @@ internal object LanaClaudeRoute {
         val denied = budget.claim(LocalDate.now().toString(), ANSWER_TOKENS)
         if (denied != null) { runCatching { diagnostic("$name пропущен: $denied Отвечает локальная модель.") }; return fallback() }
         prefs.edit().putString(budgetKey, budget.state()).apply()
+        val prompt = if (prefs.getBoolean(LanaNotesPrompt.PREF_SHARE, false)) {
+            val records = context.getSharedPreferences("lana_workspace_v1", Context.MODE_PRIVATE).getString("records", "") ?: ""
+            LanaNotesPrompt.withNotes(system(), LanaNotesPrompt.parseNotes(records))
+        } else system()
         val main = Handler(Looper.getMainLooper())
         val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
         val inner = java.util.concurrent.atomic.AtomicReference<LanaConversationRuntime.Cancel?>(null)
@@ -53,8 +57,8 @@ internal object LanaClaudeRoute {
         Thread {
             val result = runCatching {
                 val turns = previous.map { it.role to it.content }
-                if (gpt) LanaGptClient().askBody(key, LanaGptMessage.request(GPT_MODEL, system(), turns, question, ANSWER_TOKENS))
-                else LanaClaudeClient().askBody(key, LanaClaudeMessage.requestWithHistory(MODEL, system(), turns, question, ANSWER_TOKENS))
+                if (gpt) LanaGptClient().askBody(key, LanaGptMessage.request(GPT_MODEL, prompt, turns, question, ANSWER_TOKENS))
+                else LanaClaudeClient().askBody(key, LanaClaudeMessage.requestWithHistory(MODEL, prompt, turns, question, ANSWER_TOKENS))
             }
             main.post {
                 if (cancelled.get()) return@post

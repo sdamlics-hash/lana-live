@@ -2,6 +2,7 @@ package ai.dreibus.lanalive
 
 import android.text.InputType
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -62,6 +63,11 @@ internal class LanaGptSettings(private val activity: MainActivity) {
         }
         button("Проверить связь с GPT (один короткий запрос)") { test() }
         button("Удалить ключ OpenAI") { store.delete(); report("GPT: ключ удалён") }
+        panel.addView(CheckBox(activity).apply {
+            text = "Передавать мои заметки помощникам (GPT/Claude) — последние 20 заметок «запомни…»"
+            isChecked = prefs.getBoolean(LanaNotesPrompt.PREF_SHARE, false)
+            setOnCheckedChangeListener { _, on -> prefs.edit().putBoolean(LanaNotesPrompt.PREF_SHARE, on).apply() }
+        })
     }
 
     private companion object {

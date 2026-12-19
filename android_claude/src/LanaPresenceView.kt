@@ -222,10 +222,10 @@ internal class LanaPresenceView(context: Context) : View(context) {
         val gold = Color.rgb(245, 181, 78)
         fun drawRoad(road: Path) {
             orbit.style = Paint.Style.STROKE
-            orbit.strokeWidth = 14 * density
+            orbit.strokeWidth = 22 * density
             orbit.color = Color.argb(60, 245, 181, 78)
             canvas.drawPath(road, orbit)
-            orbit.strokeWidth = 3.5f * density
+            orbit.strokeWidth = 7 * density
             orbit.color = gold
             canvas.drawPath(road, orbit)
             orbit.style = Paint.Style.FILL
