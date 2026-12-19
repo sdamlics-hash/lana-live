@@ -66,3 +66,4 @@ Run 50479828819 (1123): verify, verify-local-model, publish-download SUCCESS; 11
 
 ## 2026-12-19 GPT path (owner's OpenAI account has API balance $9.90, auto-reload OFF; screenshot 13:11)
 Added GPT provider (gpt-4.1-mini, chat completions) next to Claude: LanaGptMessage/Client/Settings, key store parametrised by provider (Claude file/alias unchanged), route order Claude key -> GPT key -> local model. Separate daily budget counters. Tests: LanaGptTest. Needs CI; no key exists yet; no paid call made.
+CI: android-build failed: in LanaClaudeRoute the new local `name` shadowed Thread.name ('val' cannot be reassigned). Fixed with this.name; rerun.

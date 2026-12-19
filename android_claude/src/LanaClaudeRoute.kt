@@ -51,7 +51,7 @@ internal object LanaClaudeRoute {
                 result.onSuccess { runCatching { diagnostic("Ответ $name: $ms мс") }; complete(it, null) }
                     .onFailure { runCatching { diagnostic("$name не ответил ($ms мс): " + (it.message ?: "ошибка") + " Отвечает локальная модель.") }; inner.set(fallback()) }
             }
-        }.apply { isDaemon = true; name = "LanaClaudeAsk" }.start()
+        }.apply { isDaemon = true; this.name = "LanaClaudeAsk" }.start()
         return LanaConversationRuntime.Cancel { cancelled.set(true); inner.get()?.cancel() }
     }
 }
