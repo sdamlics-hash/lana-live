@@ -30,8 +30,8 @@ internal object LanaClaudeRoute {
         if (denied != null) { runCatching { diagnostic("Claude пропущен: $denied Отвечает локальная модель.") }; return fallback() }
         prefs.edit().putString("budget", budget.state()).apply()
         val main = Handler(Looper.getMainLooper())
-        @Volatile var cancelled = false
-        @Volatile var inner: LanaConversationRuntime.Cancel? = null
+        val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
+        val inner = java.util.concurrent.atomic.AtomicReference<LanaConversationRuntime.Cancel?>(null)
         val started = SystemClock.elapsedRealtime()
         Thread {
             val result = runCatching {
@@ -39,12 +39,12 @@ internal object LanaClaudeRoute {
                 LanaClaudeClient().askBody(key, LanaClaudeMessage.requestWithHistory(MODEL, SYSTEM, turns, question, ANSWER_TOKENS))
             }
             main.post {
-                if (cancelled) return@post
+                if (cancelled.get()) return@post
                 val ms = SystemClock.elapsedRealtime() - started
                 result.onSuccess { runCatching { diagnostic("Ответ Claude: $ms мс") }; complete(it, null) }
-                    .onFailure { runCatching { diagnostic("Claude не ответил ($ms мс): " + (it.message ?: "ошибка") + " Отвечает локальная модель.") }; inner = fallback() }
+                    .onFailure { runCatching { diagnostic("Claude не ответил ($ms мс): " + (it.message ?: "ошибка") + " Отвечает локальная модель.") }; inner.set(fallback()) }
             }
         }.apply { isDaemon = true; name = "LanaClaudeAsk" }.start()
-        return LanaConversationRuntime.Cancel { cancelled = true; inner?.cancel() }
+        return LanaConversationRuntime.Cancel { cancelled.set(true); inner.get()?.cancel() }
     }
 }

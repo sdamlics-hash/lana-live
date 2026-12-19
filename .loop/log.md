@@ -58,3 +58,7 @@ Next on tablet: green button -> 1119 -> Settings -> Claude block. Real Claude ca
 Cause of beeps (hypothesis, not proven): the Android system recognizer's own earcons; the app contains no sound code (grep). Change: LanaBeepGuard mutes notification+system streams (only if audible) while listening, restores 1.5 s after. Candidate 1121, rollback 1122 = code of 1119 (commit 16272a4). Needs Samsung check. If beeps remain, the earcon is on another stream (music) - extend guard.
 Speed: not changed; CPU backend + 0.6B model is the limit. Direction: route free questions to Claude (needs the owner's key).
 Run 50478186673 (1121): verify, verify-local-model, publish-download SUCCESS; 1119->1121 upgrade and rollback 1122 installed on emulator; channel manifest 1121 matches the downloaded APK (sha256/size) - checked independently. Not tested on Samsung.
+
+## 2026-12-19 Claude routing for free questions (owner: speech too slow, wants Claude/Gemini to help in seconds)
+Beep fix 1121 confirmed by owner ("пищалку убрала"). Added LanaClaudeRoute: free (non-rule) questions go to Claude (sonnet, 250 tokens, last 6 turns) if a key exists and the daily budget (100 calls / 30000 tokens) allows; any failure falls back to local Qwen, no retry. Rule answers (arithmetic, date) stay local.
+CI run 50479297344: JVM tests OK; Android build FAILED: @Volatile on local variables (Kotlin error). Fixed with AtomicBoolean/AtomicReference; rerun pending.
