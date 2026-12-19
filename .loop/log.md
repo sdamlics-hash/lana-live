@@ -49,3 +49,7 @@ CI run 50475902387: jvm-tests SUCCESS (13 tests) and android-build SUCCESS: 1117
 Next: settings UI to enter the key and a "Спросить Claude" path, then status from a real reply only.
 CI run 50476300937: jvm-tests and android-build SUCCESS with LanaClaudeSettings mounted in Settings (key field, save, one 16-token test call, delete). Status "ответил" only after a real reply; budget claimed before the call. Still unsigned debug build only; not installed anywhere; no real call made (no key exists).
 Next: signed candidate 1119 with rollback 1120 on the same certificate (needs owner approval before touching the update channel), then device test: enter key, one test call.
+
+## 2026-12-19 Lana 1119 published (owner standing approval given 11:32 for signed, same-package, higher-versionCode, rollback-backed, green-CI releases)
+Branch work/lana-claude-1119, workflow run 50476789250: verify, verify-local-model, publish-download all SUCCESS. Emulator: 1117 -> 1119 update and rollback 1120 (code of 1117) installed; certificate equality with released 1048 checked in CI. Release lana-offline-1119; channel manifest versionCode 1119, sha256 4614163b...65de7, size 67170393 — independently compared with the downloaded APK: match. Not tested on Samsung. No key, no paid call made.
+Next on tablet: green button -> 1119 -> Settings -> Claude block. Real Claude call only with the owner's separate approval and his own key.
