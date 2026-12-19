@@ -17,7 +17,7 @@ class LanaClaudeClientTest {
         assertEquals(0, calls)
     }
     @Test fun httpErrorsMapWithoutRetryAndWithoutKeyInMessage() {
-        for ((code, word) in listOf(401 to "Ключ", 429 to "лимит", 400 to "неверный", 500 to "ошибку")) {
+        for ((code, word) in listOf(401 to "Ключ", 429 to "лимит", 400 to "неверный", 500 to "перегружен")) {
             var calls = 0
             try { LanaClaudeClient { _, _, _ -> calls++; code to "{}" }.ask("secret-key", "m", "", "x"); fail() }
             catch (e: IllegalStateException) { assertTrue(e.message!!.contains(word)); assertFalse(e.message!!.contains("secret-key")) }
