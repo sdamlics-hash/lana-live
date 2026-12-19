@@ -29,10 +29,12 @@ internal class LanaGptSettings(private val activity: MainActivity) {
         if (denied != null) { report(denied); return }
         prefs.edit().putString("gpt_budget", budget.state()).apply()
         busy = true
+        LanaAiLink.shared.request(LanaAiLink.GPT, android.os.SystemClock.elapsedRealtime())
         report("GPT: отправляю один короткий запрос…")
         Thread {
             val result = runCatching { LanaGptClient().askBody(key, LanaGptMessage.request(LanaClaudeRoute.GPT_MODEL, "Отвечай одним словом по-русски.", emptyList(), "Скажи: на связи", TEST_TOKENS)) }
             busy = false
+            result.fold({ LanaAiLink.shared.reply(LanaAiLink.GPT, android.os.SystemClock.elapsedRealtime()) }, { LanaAiLink.shared.failure(LanaAiLink.GPT, android.os.SystemClock.elapsedRealtime()) })
             val time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
             report(result.fold(
                 { "GPT: ответил в $time. Связь подтверждена этим ответом." },

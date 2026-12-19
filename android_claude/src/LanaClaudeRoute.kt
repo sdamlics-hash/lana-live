@@ -48,6 +48,8 @@ internal object LanaClaudeRoute {
         val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
         val inner = java.util.concurrent.atomic.AtomicReference<LanaConversationRuntime.Cancel?>(null)
         val started = SystemClock.elapsedRealtime()
+        val node = if (gpt) LanaAiLink.GPT else LanaAiLink.CLAUDE
+        LanaAiLink.shared.request(node, started)
         Thread {
             val result = runCatching {
                 val turns = previous.map { it.role to it.content }
@@ -56,11 +58,12 @@ internal object LanaClaudeRoute {
             }
             main.post {
                 if (cancelled.get()) return@post
-                val ms = SystemClock.elapsedRealtime() - started
-                result.onSuccess { runCatching { diagnostic("Ответ $name: $ms мс") }; complete(it, null) }
-                    .onFailure { runCatching { diagnostic("$name не ответил ($ms мс): " + (it.message ?: "ошибка") + " Отвечает локальная модель.") }; inner.set(fallback()) }
+                val nowMs = SystemClock.elapsedRealtime()
+                val ms = nowMs - started
+                result.onSuccess { LanaAiLink.shared.reply(node, nowMs); runCatching { diagnostic("Ответ $name: $ms мс") }; complete(it, null) }
+                    .onFailure { LanaAiLink.shared.failure(node, nowMs); runCatching { diagnostic("$name не ответил ($ms мс): " + (it.message ?: "ошибка") + " Отвечает локальная модель.") }; inner.set(fallback()) }
             }
         }.apply { isDaemon = true; this.name = "LanaClaudeAsk" }.start()
-        return LanaConversationRuntime.Cancel { cancelled.set(true); inner.get()?.cancel() }
+        return LanaConversationRuntime.Cancel { cancelled.set(true); LanaAiLink.shared.cancel(node); inner.get()?.cancel() }
     }
 }
