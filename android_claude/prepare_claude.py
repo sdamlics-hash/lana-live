@@ -7,7 +7,7 @@ out = Path(sys.argv[1]).resolve()
 subprocess.run([sys.executable, str(ROOT / 'android_recovery/prepare_recovery.py'), str(out)], check=True)
 src = out / 'app/src/main/java/ai/dreibus/lanalive'
 tests = out / 'app/src/test/java/ai/dreibus/lanalive'
-for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt'):
+for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt'):
     assert not (src / name).exists(), name
     shutil.copyfile(ROOT / 'android_claude/src' / name, src / name)
 for name in ('LanaClaudeMessageTest.kt', 'LanaClaudeClientTest.kt', 'LanaClaudeBudgetTest.kt'):
@@ -27,4 +27,14 @@ change('LanaServiceRecognizer.kt', '            recognizer!!.startListening(Inte
        '            LanaBeepGuard.mute(context)\n            recognizer!!.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {')
 change('LanaServiceRecognizer.kt', '    private fun clearAttempt(destroy: Boolean, cancelCurrent: Boolean = true) {\n',
        '    private fun clearAttempt(destroy: Boolean, cancelCurrent: Boolean = true) {\n        LanaBeepGuard.releaseSoon()\n')
+# Free questions: Claude first (key + budget), local model as fallback.
+change('LanaRuntimeTransport.kt',
+'''        return inference.ask(request.question,previous) { answer, error ->
+            complete(answer?.let { LanaOfflineCore.checkedModelReply(request.question,it) },error)
+        }''',
+'''        return LanaClaudeRoute.ask(context,request.question,previous,complete,diagnostic) {
+            inference.ask(request.question,previous) { answer, error ->
+                complete(answer?.let { LanaOfflineCore.checkedModelReply(request.question,it) },error)
+            }
+        }''')
 print('Claude module added and mounted in Settings:', out)

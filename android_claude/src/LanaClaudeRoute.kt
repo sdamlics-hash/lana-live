@@ -1,0 +1,50 @@
+package ai.dreibus.lanalive
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import java.time.LocalDate
+
+/** Free (non-rule) questions go to Claude when a key exists and the daily budget allows; otherwise, or on any failure,
+ *  the local model answers. One attempt, no retry. */
+internal object LanaClaudeRoute {
+    const val MODEL = "claude-sonnet-5-5"
+    const val ANSWER_TOKENS = 250
+    const val MAX_CALLS = 100
+    const val MAX_TOKENS = 30_000
+    const val SYSTEM = "Ты Лана, голосовой помощник владельца. Отвечай по-русски, коротко и по делу: 1–3 предложения, без списков и без разметки, чтобы ответ удобно озвучить. Если не знаешь, скажи об этом честно."
+
+    fun ask(
+        context: Context,
+        question: String,
+        previous: List<LanaLegacyTurn>,
+        complete: (String?, String?) -> Unit,
+        diagnostic: (String) -> Unit,
+        fallback: () -> LanaConversationRuntime.Cancel,
+    ): LanaConversationRuntime.Cancel {
+        val key = runCatching { LanaClaudeKeyStore(context).load() }.getOrNull() ?: return fallback()
+        val prefs = context.getSharedPreferences("lana_claude_v1", Context.MODE_PRIVATE)
+        val budget = LanaClaudeBudget.restore(prefs.getString("budget", "") ?: "", MAX_CALLS, MAX_TOKENS)
+        val denied = budget.claim(LocalDate.now().toString(), ANSWER_TOKENS)
+        if (denied != null) { runCatching { diagnostic("Claude пропущен: $denied Отвечает локальная модель.") }; return fallback() }
+        prefs.edit().putString("budget", budget.state()).apply()
+        val main = Handler(Looper.getMainLooper())
+        @Volatile var cancelled = false
+        @Volatile var inner: LanaConversationRuntime.Cancel? = null
+        val started = SystemClock.elapsedRealtime()
+        Thread {
+            val result = runCatching {
+                val turns = previous.map { it.role to it.content }
+                LanaClaudeClient().askBody(key, LanaClaudeMessage.requestWithHistory(MODEL, SYSTEM, turns, question, ANSWER_TOKENS))
+            }
+            main.post {
+                if (cancelled) return@post
+                val ms = SystemClock.elapsedRealtime() - started
+                result.onSuccess { runCatching { diagnostic("Ответ Claude: $ms мс") }; complete(it, null) }
+                    .onFailure { runCatching { diagnostic("Claude не ответил ($ms мс): " + (it.message ?: "ошибка") + " Отвечает локальная модель.") }; inner = fallback() }
+            }
+        }.apply { isDaemon = true; name = "LanaClaudeAsk" }.start()
+        return LanaConversationRuntime.Cancel { cancelled = true; inner?.cancel() }
+    }
+}

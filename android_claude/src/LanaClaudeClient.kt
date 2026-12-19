@@ -10,7 +10,12 @@ internal class LanaClaudeClient(
     /** Returns Claude's text. Throws IllegalStateException with a short Russian reason. No automatic retry. */
     fun ask(apiKey: String, model: String, system: String, text: String, maxTokens: Int = 1024): String {
         if (apiKey.isBlank()) throw IllegalStateException("Ключ Claude не задан.")
-        val body = LanaClaudeMessage.request(model, system, text, maxTokens)
+        return askBody(apiKey, LanaClaudeMessage.request(model, system, text, maxTokens))
+    }
+
+    /** Same as ask, with a ready request body. */
+    fun askBody(apiKey: String, body: String): String {
+        if (apiKey.isBlank()) throw IllegalStateException("Ключ Claude не задан.")
         val headers = mapOf(
             "x-api-key" to apiKey,
             "anthropic-version" to LanaClaudeMessage.VERSION,
@@ -42,7 +47,7 @@ internal class LanaClaudeClient(
             try {
                 c.requestMethod = "POST"
                 c.connectTimeout = 8000
-                c.readTimeout = 30000
+                c.readTimeout = 15000
                 c.instanceFollowRedirects = false
                 c.doOutput = true
                 headers.forEach { (k, v) -> c.setRequestProperty(k, v) }

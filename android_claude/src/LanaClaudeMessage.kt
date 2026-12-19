@@ -9,12 +9,35 @@ internal object LanaClaudeMessage {
     const val ENDPOINT = "https://api.anthropic.com/v1/messages"
     const val VERSION = "2023-06-01"
     const val MAX_ANSWER_CHARS = 8000
+    const val MAX_TURNS = 6
+    const val MAX_TURN_CHARS = 1500
 
     fun request(model: String, system: String, userText: String, maxTokens: Int = 1024): String {
         require(model.isNotBlank()) { "model" }
         require(userText.isNotBlank()) { "text" }
         require(maxTokens in 1..4096) { "max_tokens" }
         val messages = JSONArray().put(JSONObject().put("role", "user").put("content", userText))
+        val body = JSONObject().put("model", model).put("max_tokens", maxTokens).put("messages", messages)
+        if (system.isNotBlank()) body.put("system", system)
+        return body.toString()
+    }
+
+    /** Conversation request: last turns (role "user"/"assistant") plus the new question; roles are made to alternate. */
+    fun requestWithHistory(model: String, system: String, turns: List<Pair<String, String>>, question: String, maxTokens: Int = 300): String {
+        require(model.isNotBlank()) { "model" }
+        require(question.isNotBlank()) { "text" }
+        require(maxTokens in 1..4096) { "max_tokens" }
+        val merged = ArrayList<Pair<String, String>>()
+        for ((role, text) in turns.takeLast(MAX_TURNS)) {
+            if ((role != "user" && role != "assistant") || text.isBlank()) continue
+            if (merged.isNotEmpty() && merged.last().first == role) merged[merged.size - 1] = role to (merged.last().second + "\n" + text)
+            else merged.add(role to text)
+        }
+        while (merged.isNotEmpty() && merged.first().first != "user") merged.removeAt(0)
+        if (merged.isNotEmpty() && merged.last().first == "user") merged[merged.size - 1] = "user" to (merged.last().second + "\n" + question)
+        else merged.add("user" to question)
+        val messages = JSONArray()
+        for ((role, text) in merged) messages.put(JSONObject().put("role", role).put("content", text.take(MAX_TURN_CHARS)))
         val body = JSONObject().put("model", model).put("max_tokens", maxTokens).put("messages", messages)
         if (system.isNotBlank()) body.put("system", system)
         return body.toString()

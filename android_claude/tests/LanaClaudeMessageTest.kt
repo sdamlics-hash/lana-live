@@ -32,3 +32,25 @@ class LanaClaudeMessageTest {
         assertEquals(LanaClaudeMessage.MAX_ANSWER_CHARS, LanaClaudeMessage.answer("""{"content":[{"type":"text","text":"$long"}]}""").length)
     }
 }
+class LanaClaudeHistoryTest {
+    @Test fun historyAlternatesStartsWithUserAndEndsWithQuestion() {
+        val turns = listOf("assistant" to "лишнее начало", "user" to "Привет", "user" to "Как дела", "assistant" to "Хорошо", "system" to "x", "assistant" to "")
+        val json = JSONObject(LanaClaudeMessage.requestWithHistory("m", "s", turns, "Что нового?"))
+        val m = json.getJSONArray("messages")
+        assertEquals("user", m.getJSONObject(0).getString("role"))
+        assertEquals("Привет\nКак дела", m.getJSONObject(0).getString("content"))
+        assertEquals("assistant", m.getJSONObject(1).getString("role"))
+        assertEquals("user", m.getJSONObject(m.length() - 1).getString("role"))
+        assertEquals("Что нового?", m.getJSONObject(m.length() - 1).getString("content"))
+        for (i in 1 until m.length()) assertNotEquals(m.getJSONObject(i - 1).getString("role"), m.getJSONObject(i).getString("role"))
+    }
+    @Test fun emptyHistoryGivesSingleUserMessage() {
+        val m = JSONObject(LanaClaudeMessage.requestWithHistory("m", "", emptyList(), "Вопрос")).getJSONArray("messages")
+        assertEquals(1, m.length())
+    }
+    @Test fun historyIsBounded() {
+        val turns = (1..20).flatMap { listOf("user" to "в$it", "assistant" to "о$it") }
+        val m = JSONObject(LanaClaudeMessage.requestWithHistory("m", "", turns, "q")).getJSONArray("messages")
+        assertTrue(m.length() <= LanaClaudeMessage.MAX_TURNS + 1)
+    }
+}
