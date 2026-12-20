@@ -37,7 +37,11 @@ internal object LanaClaudeRoute {
         val prefs = context.getSharedPreferences("lana_claude_v1", Context.MODE_PRIVATE)
         LanaProjectsSeed.ensure(prefs)
         val factsState = prefs.getString(LanaFacts.PREF, "[]") ?: "[]"
-        val local: String? = LanaSmallTalk.reply(question, DEFAULT_ADDRESS, (SystemClock.elapsedRealtime() / 1000).toInt())
+        // 1145: tablet commands (apps, alarm, timer, torch, volume, weather...) are done locally, 0 tokens.
+        val device: String? = LanaAppIntent.parse(question)?.let { cmd ->
+            runCatching { LanaAppActions.run(context, cmd, DEFAULT_ADDRESS) }.getOrElse { "Не получилось выполнить это на планшете, $DEFAULT_ADDRESS." }
+        }
+        val local: String? = device ?: LanaSmallTalk.reply(question, DEFAULT_ADDRESS, (SystemClock.elapsedRealtime() / 1000).toInt())
             ?: when {
                 LanaFacts.isListRequest(question) -> LanaFacts.speakList(LanaFacts.parse(factsState), DEFAULT_ADDRESS)
                 LanaFacts.isForgetLast(question) -> { prefs.edit().putString(LanaFacts.PREF, LanaFacts.removeLast(factsState)).apply(); "Хорошо, $DEFAULT_ADDRESS, забыла." }

@@ -7,13 +7,13 @@ out = Path(sys.argv[1]).resolve()
 subprocess.run([sys.executable, str(ROOT / 'android_recovery/prepare_recovery.py'), str(out)], check=True)
 src = out / 'app/src/main/java/ai/dreibus/lanalive'
 tests = out / 'app/src/test/java/ai/dreibus/lanalive'
-for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt', 'LanaAiLink.kt', 'LanaNotesPrompt.kt', 'LanaSmallTalk.kt', 'LanaFacts.kt', 'LanaSettingsChapters.kt', 'LanaProjectsSeed.kt', 'LanaFactsPanel.kt', 'LanaFactsMirror.kt'):
+for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt', 'LanaAiLink.kt', 'LanaNotesPrompt.kt', 'LanaSmallTalk.kt', 'LanaFacts.kt', 'LanaSettingsChapters.kt', 'LanaProjectsSeed.kt', 'LanaFactsPanel.kt', 'LanaFactsMirror.kt', 'LanaAppIntent.kt', 'LanaAppActions.kt'):
     assert not (src / name).exists(), name
     shutil.copyfile(ROOT / 'android_claude/src' / name, src / name)
 # Replace the presence view with the live-link version (status from real replies, stars only during requests).
 assert (src / 'LanaPresenceView.kt').exists()
 shutil.copyfile(ROOT / 'android_claude/src/LanaPresenceView.kt', src / 'LanaPresenceView.kt')
-for name in ('LanaClaudeMessageTest.kt', 'LanaClaudeClientTest.kt', 'LanaClaudeBudgetTest.kt', 'LanaGptTest.kt', 'LanaClaudeRouteTest.kt', 'LanaAiLinkTest.kt', 'LanaNotesPromptTest.kt', 'LanaSmallTalkTest.kt', 'LanaFactsTest.kt', 'LanaSettingsChaptersTest.kt', 'LanaFactsMirrorTest.kt'):
+for name in ('LanaClaudeMessageTest.kt', 'LanaClaudeClientTest.kt', 'LanaClaudeBudgetTest.kt', 'LanaGptTest.kt', 'LanaClaudeRouteTest.kt', 'LanaAiLinkTest.kt', 'LanaNotesPromptTest.kt', 'LanaSmallTalkTest.kt', 'LanaFactsTest.kt', 'LanaSettingsChaptersTest.kt', 'LanaFactsMirrorTest.kt', 'LanaAppIntentTest.kt'):
     shutil.copyfile(ROOT / 'android_claude/tests' / name, tests / name)
 p = src / 'LanaMemoryTransfer.kt'
 text = p.read_text()
@@ -68,4 +68,19 @@ change('LanaWorkspace.kt', '    fun mount(updateControl: View? = null) {\n      
        '    fun mount(updateControl: View? = null) {\n        read()\n        LanaFactsMirror.install(activity)\n')
 change('LanaWorkspace.kt', '        addPanel(team)\n',
        '        team.addView(text("Что такое «Команда». Здесь ты даёшь задание помощникам ИИ, а Лана показывает их ответы на проверку. Сейчас задания уходят помощнику ChatGPT через сервер. Claude отвечает в разговоре напрямую; в «Команду» его подключу в следующей версии. Gemini и бот GOLD пока не подключены. Сами по себе ответы ничего не выполняют: решаешь ты. Пример: «Передай команде задание: …»."), 0)\n        addPanel(team)\n')
+
+# 1145: Lana opens and controls tablet apps by voice (alarm, timer, torch, volume, weather, maps, messages...).
+manifest = out / 'app/src/main/AndroidManifest.xml'
+m = manifest.read_text()
+anchor = '<intent><action android:name="android.speech.RecognitionService" /></intent>'
+assert m.count(anchor) == 1, 'Unexpected manifest queries'
+m = m.replace(anchor, anchor + '\n        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>')
+anchor = '<uses-permission android:name="android.permission.CAMERA" />'
+assert m.count(anchor) == 1
+m = m.replace(anchor, anchor + '\n    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />')
+manifest.write_text(m)
+change('LanaTypedDialogue.kt', 'for (sample in listOf("Прочитай мои задачи", ',
+       'for (sample in listOf("Что ты умеешь на планшете", "Включи фонарик", "Какая погода", "Поставь будильник на 7:00", "Таймер на 5 минут", "Сколько заряда", "Открой WhatsApp", "Маршрут до ", "Включи музыку", "Прочитай мои задачи", ')
+change('LanaLocalWorkspace.kt', 'Команда работает через API-помощника; текущий чат ChatGPT, Claude и Manus не подключены."',
+       'Команда работает через API-помощника; текущий чат ChatGPT, Claude и Manus не подключены. А ещё я управляю планшетом: спроси «что ты умеешь на планшете»."')
 print('Claude module added and mounted in Settings:', out)
