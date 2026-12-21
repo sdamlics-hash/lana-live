@@ -24,7 +24,18 @@ internal object LanaAppIntent {
         data class Panel(val kind: String) : Cmd() // wifi, bluetooth, settings
         object Camera : Cmd()
         object Help : Cmd()
+        // 1147 «руки»: Android accessibility service; the owner switches it on once.
+        data class Tap(val target: String) : Cmd()
+        data class Point(val target: String) : Cmd()
+        data class Nav(val action: String) : Cmd() // back, home, recents, notifications
+        data class Scroll(val forward: Boolean) : Cmd()
+        object ReadScreen : Cmd()
+        object HandsSetup : Cmd()
     }
+
+    /** Buttons Lana never presses herself: the owner confirms sending, paying, deleting. */
+    private val dangerous = Regex("(отправ|оплат|плат[её]ж|купи|покуп|заказ|удал|стер|перевест|перевод|подтверд|подпис|выйти из аккаунт|send|pay|buy|order|delete|remove|confirm|transfer|checkout|purchase|sign out|log out)")
+    fun dangerous(label: String): Boolean = dangerous.containsMatchIn(normalize(label))
 
     /** key -> spoken names (normalized, lower case). */
     val apps: Map<String, List<String>> = linkedMapOf(
@@ -98,8 +109,9 @@ internal object LanaAppIntent {
         if (raw.length > 400) return null
         val q = clean(raw)
         if (q.isBlank()) return null
+        hands(q)?.let { return it }
 
-        if (q in setOf("что ты умеешь на планшете", "что ты умеешь с приложениями", "какие приложения ты умеешь открывать", "какие приложения ты знаешь", "команды планшета", "что ты умеешь делать на планшете"))
+        if (q in setOf("что ты умеешь на планшете", "что ты умеешь с приложениями", "какие приложения ты умеешь открывать", "какие приложения ты знаешь", "команды планшета", "что ты умеешь делать на планшете", "что ты умеешь руками"))
             return Cmd.Help
 
         // Torch
@@ -210,6 +222,24 @@ internal object LanaAppIntent {
             val opener = q.startsWith("открой") || q.startsWith("запусти")
             if (opener && name.split(' ').size <= 3) return Cmd.Open("", name)
         }
+        return null
+    }
+
+    private fun hands(q: String): Cmd? {
+        when (q) {
+            "назад", "вернись назад", "шаг назад", "нажми назад" -> return Cmd.Nav("back")
+            "домой", "на главный экран", "главный экран", "на рабочий стол", "нажми домой" -> return Cmd.Nav("home")
+            "последние приложения", "недавние приложения", "покажи открытые приложения" -> return Cmd.Nav("recents")
+            "открой уведомления", "покажи уведомления", "уведомления" -> return Cmd.Nav("notifications")
+            "листай вниз", "листай", "прокрути вниз", "пролистай вниз", "дальше листай", "вниз" -> return Cmd.Scroll(true)
+            "листай вверх", "прокрути вверх", "пролистай вверх", "вверх" -> return Cmd.Scroll(false)
+            "прочитай экран", "что на экране", "прочитай что на экране", "что ты видишь на экране", "что написано на экране" -> return Cmd.ReadScreen
+            "включи руки", "настрой руки", "дай себе руки", "включи управление экраном", "руки" -> return Cmd.HandsSetup
+        }
+        after(q, "покажи где ", "покажи куда нажать ", "где кнопка ", "где находится кнопка ", "подскажи где ", "покажи кнопку ")
+            ?.takeIf { it.isNotBlank() }?.let { return Cmd.Point(it.removePrefix("кнопка ").trim()) }
+        after(q, "нажми на кнопку ", "нажми кнопку ", "нажми на ", "нажми ", "кликни на ", "кликни ", "тапни ", "выбери пункт ")
+            ?.takeIf { it.isNotBlank() }?.let { return Cmd.Tap(it) }
         return null
     }
 

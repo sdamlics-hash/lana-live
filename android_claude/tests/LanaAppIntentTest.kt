@@ -60,6 +60,23 @@ class LanaAppIntentTest {
         assertEquals(Cmd.Share("telegram", "привет"), p("напиши в телеграм привет"))
         assertEquals(Cmd.Calendar("врач завтра в 10"), p("добавь в календарь врач завтра в 10"))
     }
+    @Test fun hands() {
+        assertEquals(Cmd.Tap("поиск"), p("Нажми поиск"))
+        assertEquals(Cmd.Tap("войти"), p("нажми на кнопку войти"))
+        assertEquals(Cmd.Point("настройки"), p("покажи где настройки"))
+        assertEquals(Cmd.Nav("back"), p("назад"))
+        assertEquals(Cmd.Nav("home"), p("Лана, на главный экран"))
+        assertEquals(Cmd.Scroll(true), p("листай вниз"))
+        assertEquals(Cmd.Scroll(false), p("прокрути вверх"))
+        assertEquals(Cmd.ReadScreen, p("что на экране"))
+        assertEquals(Cmd.HandsSetup, p("включи руки"))
+    }
+    @Test fun dangerousButtonsAreLeftToOwner() {
+        for (b in listOf("Отправить", "Оплатить 12 €", "Купить сейчас", "Удалить", "Send", "Pay now", "Подтвердить перевод", "Оформить заказ"))
+            org.junit.Assert.assertTrue(b, LanaAppIntent.dangerous(b))
+        for (b in listOf("Поиск", "Войти", "Назад", "Настройки", "Новости"))
+            org.junit.Assert.assertFalse(b, LanaAppIntent.dangerous(b))
+    }
     @Test fun durations() {
         assertEquals("5 мин", LanaAppIntent.durationText(300))
         assertEquals("07:05", LanaAppIntent.timeText(7, 5))

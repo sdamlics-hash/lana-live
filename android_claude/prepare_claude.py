@@ -7,7 +7,7 @@ out = Path(sys.argv[1]).resolve()
 subprocess.run([sys.executable, str(ROOT / 'android_recovery/prepare_recovery.py'), str(out)], check=True)
 src = out / 'app/src/main/java/ai/dreibus/lanalive'
 tests = out / 'app/src/test/java/ai/dreibus/lanalive'
-for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt', 'LanaAiLink.kt', 'LanaNotesPrompt.kt', 'LanaSmallTalk.kt', 'LanaFacts.kt', 'LanaSettingsChapters.kt', 'LanaProjectsSeed.kt', 'LanaFactsPanel.kt', 'LanaFactsMirror.kt', 'LanaAppIntent.kt', 'LanaAppActions.kt'):
+for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt', 'LanaAiLink.kt', 'LanaNotesPrompt.kt', 'LanaSmallTalk.kt', 'LanaFacts.kt', 'LanaSettingsChapters.kt', 'LanaProjectsSeed.kt', 'LanaFactsPanel.kt', 'LanaFactsMirror.kt', 'LanaAppIntent.kt', 'LanaAppActions.kt', 'LanaHandsService.kt', 'LanaInterrupt.kt', 'LanaLiveVoice.kt', 'LanaLiveButton.kt'):
     assert not (src / name).exists(), name
     shutil.copyfile(ROOT / 'android_claude/src' / name, src / name)
 # Replace the presence view with the live-link version (status from real replies, stars only during requests).
@@ -83,4 +83,5 @@ change('LanaTypedDialogue.kt', 'for (sample in listOf("Прочитай мои �
        'for (sample in listOf("Что ты умеешь на планшете", "Включи фонарик", "Какая погода", "Поставь будильник на 7:00", "Таймер на 5 минут", "Сколько заряда", "Открой WhatsApp", "Маршрут до ", "Включи музыку", "Прочитай мои задачи", ')
 change('LanaLocalWorkspace.kt', 'Команда работает через API-помощника; текущий чат ChatGPT, Claude и Manus не подключены."',
        'Команда работает через API-помощника; текущий чат ChatGPT, Claude и Manus не подключены. А ещё я управляю планшетом: спроси «что ты умеешь на планшете»."')
+exec((ROOT / 'android_claude/patch_1147.py').read_text(encoding='utf-8'))
 print('Claude module added and mounted in Settings:', out)

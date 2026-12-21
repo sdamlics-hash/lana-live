@@ -36,14 +36,22 @@ internal class LanaPresenceView(context: Context) : View(context) {
         invalidate()
     }
 
+    /** 1147: tap on Lana herself while she thinks or talks = instant stop. */
+    var onLanaTap: (() -> Unit)? = null
+    private var touchOnGold = true
+
     override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
-        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN &&
-            !goldBounds.contains(event.x, event.y)) return false
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+            touchOnGold = goldBounds.contains(event.x, event.y)
+            if (!touchOnGold && (onLanaTap == null || !animated)) return false
+            if (!isClickable) isClickable = true
+        }
         return super.onTouchEvent(event)
     }
 
     override fun performClick(): Boolean {
         super.performClick()
+        if (!touchOnGold) { onLanaTap?.invoke(); return onLanaTap != null }
         val open = onGoldClick ?: return false
         open()
         return true

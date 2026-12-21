@@ -98,6 +98,14 @@ internal object LanaAppActions {
         else -> packages[key]?.any { launch(context, it) } ?: false
     }
 
+    private const val HANDS_HOWTO = "Открыла Спец. возможности, WHO. Найди «Установленные приложения» → «Руки Ланы» и включи. Если Android не даёт — в сведениях о приложении LANA нажми ⋮ → «Разрешить ограниченные настройки» и повтори."
+    private fun hands(context: Context, who: String, action: (LanaHandsService) -> String): String {
+        val h = LanaHandsService.instance
+        if (h != null) return action(h)
+        LanaHandsService.openSettings(context)
+        return "Сначала дай мне руки, " + who + ". " + HANDS_HOWTO.replace("WHO", who)
+    }
+
     /** @return the spoken reply, or null when the phrase should go on to the assistants (unknown app name). */
     fun run(context: Context, cmd: LanaAppIntent.Cmd, who: String): String? {
         val fail = "Не нашла на планшете подходящее приложение, $who."
@@ -195,8 +203,15 @@ internal object LanaAppActions {
                 else -> if (open(context, "settings")) "Открыла настройки планшета, $who." else fail
             }
             LanaAppIntent.Cmd.Camera -> if (open(context, "camera")) "Открыла камеру, $who. Улыбочку!" else fail
+            is LanaAppIntent.Cmd.Tap -> hands(context, who) { it.tap(cmd.target, who) }
+            is LanaAppIntent.Cmd.Point -> hands(context, who) { it.point(cmd.target, who) }
+            is LanaAppIntent.Cmd.Nav -> hands(context, who) { it.nav(cmd.action, who) }
+            is LanaAppIntent.Cmd.Scroll -> hands(context, who) { it.scroll(cmd.forward, who) }
+            LanaAppIntent.Cmd.ReadScreen -> hands(context, who) { it.readScreen(who) }
+            LanaAppIntent.Cmd.HandsSetup -> if (LanaHandsService.enabled()) "Руки уже включены, $who. Скажи: «нажми …», «назад», «листай вниз», «прочитай экран», «покажи где …»."
+                else if (LanaHandsService.openSettings(context)) HANDS_HOWTO.replace("WHO", who) else fail
             LanaAppIntent.Cmd.Help ->
-                "На планшете я умею, $who: открыть приложение — «открой WhatsApp»; позвонить — «позвони» и номер; написать — «напиши в Telegram» или «напиши смс»; будильник — «поставь будильник на семь тридцать»; таймер — «таймер на пять минут»; календарь — «добавь в календарь»; маршрут — «маршрут до»; погода, поиск в интернете, YouTube и музыка; фонарик, громче и тише, заряд батареи, Wi‑Fi и Bluetooth, камера. Отправку и звонок всегда подтверждаешь ты."
+                "На планшете я умею, $who: открыть приложение — «открой WhatsApp»; позвонить — «позвони» и номер; написать — «напиши в Telegram» или «напиши смс»; будильник — «поставь будильник на семь тридцать»; таймер — «таймер на пять минут»; календарь — «добавь в календарь»; маршрут — «маршрут до»; погода, поиск в интернете, YouTube и музыка; фонарик, громче и тише, заряд батареи, Wi‑Fi и Bluetooth, камера. А с «руками» — нажимаю кнопки, листаю, читаю экран и показываю, куда нажать; «стоп» — касание по мне или кнопка тише. Отправку, оплату и звонок всегда подтверждаешь ты."
         }
     }
 }
