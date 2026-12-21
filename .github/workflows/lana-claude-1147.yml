@@ -1,4 +1,4 @@
-name: LANA 1147 signed offline candidate - Skydive ideas: stop, hands, hints, live voice
+name: 'LANA 1147 signed offline candidate - Skydive ideas (stop, hands, hints, live voice)'
 on:
   push:
     branches: ['work/lana-claude-1147']
