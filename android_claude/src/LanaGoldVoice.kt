@@ -3,8 +3,9 @@ package ai.dreibus.lanalive
 import android.content.Context
 import android.net.Uri
 
-/** Spoken GOLD status from the report file the owner picked with the gold ingot. Read-only; no model, no trading. */
+/** Spoken GOLD status: first from the owner's server, then from the report file picked with the gold ingot. Read-only; no model, no trading. */
 internal object LanaGoldVoice {
+    const val PATH = "/v1/lana/gold"
     const val STALE_SECONDS = 3600L
     const val NO_REPORT = "Живых данных GOLD у меня пока нет: бот ко мне не подключён. Нажми на золотой слиток и выбери файл отчёта, тогда расскажу, что там."
     const val BAD_REPORT = "Файл отчёта GOLD не открылся или повреждён. Нажми на золотой слиток и выбери свежий."
@@ -34,14 +35,29 @@ internal object LanaGoldVoice {
             ". Демо-счёт, ордеров не отправлено. Из ${report.roles.size} ролей: за $pass, против $veto, остальные $rest."
     }
 
+    /** Read-only GET to the owner's own saved server, with that server's own key. Null when it has no GOLD report. */
+    private fun fromServer(context: Context): LanaGoldReport? = runCatching {
+        val (address, token) = LanaConnectionVault(context).load() ?: return null
+        val c = java.net.URL(LanaConnectionStatus.root(address) + PATH).openConnection() as javax.net.ssl.HttpsURLConnection
+        try {
+            c.connectTimeout = 4000; c.readTimeout = 5000; c.instanceFollowRedirects = false; c.useCaches = false
+            c.setRequestProperty("Authorization", "Bearer $token"); c.setRequestProperty("Accept", "application/json")
+            if (c.responseCode != 200) return null
+            LanaGoldReport.parse(String(c.inputStream.use { read(it) }, Charsets.UTF_8))
+        } finally { c.disconnect() }
+    }.getOrNull()
+
+    private fun read(input: java.io.InputStream): ByteArray {
+        val out = java.io.ByteArrayOutputStream(); val buffer = ByteArray(8192)
+        while (true) { val n = input.read(buffer); if (n < 0) break; out.write(buffer, 0, n); require(out.size() <= LanaGoldReport.MAX_BYTES) }
+        return out.toByteArray()
+    }
+
     fun answer(context: Context, nowSeconds: Long): String {
+        fromServer(context)?.let { return speak(it, nowSeconds) }
         val source = context.getSharedPreferences("lana_gold_report", Context.MODE_PRIVATE).getString("source", null) ?: return NO_REPORT
         return runCatching {
-            val bytes = context.contentResolver.openInputStream(Uri.parse(source))!!.use { input ->
-                val out = java.io.ByteArrayOutputStream(); val buffer = ByteArray(8192)
-                while (true) { val n = input.read(buffer); if (n < 0) break; out.write(buffer, 0, n); require(out.size() <= LanaGoldReport.MAX_BYTES) }
-                out.toByteArray()
-            }
+            val bytes = context.contentResolver.openInputStream(Uri.parse(source))!!.use { read(it) }
             speak(LanaGoldReport.parse(String(bytes, Charsets.UTF_8)), nowSeconds)
         }.getOrDefault(BAD_REPORT)
     }

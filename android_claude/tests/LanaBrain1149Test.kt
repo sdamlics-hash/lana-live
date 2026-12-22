@@ -42,4 +42,21 @@ class LanaBrain1149Test {
         a.segment("расскажи про", 0L); a.speechBegan()
         assertFalse(a.endContinuation(100L))
     }
+    @Test fun remarksForClaudeAreCollected() {
+        val turns = listOf(LanaLegacyTurn("user", "что с голдом"), LanaLegacyTurn("assistant", "Разрешаешь вызов?"))
+        val item = LanaForClaude.extract("Плохой ответ!", turns)!!
+        assertTrue(item.contains("что с голдом") && item.contains("Разрешаешь вызов?"))
+        assertEquals("она говорит медленно", LanaForClaude.extract("Лана, запиши для Клода: она говорит медленно", emptyList()))
+        assertEquals("проверь голос", LanaForClaude.extract("передай клоуду проверь голос", emptyList()))
+        for (q in listOf("что такое ошибка", "расскажи про клод моне", "передай команде задание")) assertNull(q, LanaForClaude.extract(q, turns))
+    }
+    @Test fun remarkListIsBoundedAndReadable() {
+        var s = "[]"
+        s = LanaForClaude.added(s, "а"); s = LanaForClaude.added(s, "а")
+        assertEquals(1, LanaForClaude.parse(s).size)
+        repeat(150) { s = LanaForClaude.added(s, "n$it") }
+        assertEquals(LanaForClaude.MAX, LanaForClaude.parse(s).size)
+        assertTrue(LanaForClaude.message(listOf("а", "б"), 1149).contains("2. б"))
+        assertEquals(emptyList<String>(), LanaForClaude.parse("сломано"))
+    }
 }

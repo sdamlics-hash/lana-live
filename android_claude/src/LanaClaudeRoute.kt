@@ -44,7 +44,7 @@ internal object LanaClaudeRoute {
         val device: String? = LanaAppIntent.parse(question)?.let { cmd ->
             runCatching { LanaAppActions.run(context, cmd, DEFAULT_ADDRESS) }.getOrElse { "Не получилось выполнить это на планшете, $DEFAULT_ADDRESS." }
         }
-        val local: String? = device ?: LanaSmallTalk.reply(question, DEFAULT_ADDRESS, (SystemClock.elapsedRealtime() / 1000).toInt())
+        val local: String? = device ?: LanaForClaude.handle(context, question, previous, DEFAULT_ADDRESS) ?: LanaSmallTalk.reply(question, DEFAULT_ADDRESS, (SystemClock.elapsedRealtime() / 1000).toInt())
             ?: when {
                 LanaFacts.isListRequest(question) -> LanaFacts.speakList(LanaFacts.parse(factsState), DEFAULT_ADDRESS)
                 LanaFacts.isForgetLast(question) -> { prefs.edit().putString(LanaFacts.PREF, LanaFacts.removeLast(factsState)).apply(); "Хорошо, $DEFAULT_ADDRESS, забыла." }
