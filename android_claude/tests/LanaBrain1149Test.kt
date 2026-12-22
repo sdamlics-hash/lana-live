@@ -93,4 +93,16 @@ class LanaBrain1149Test {
         assertEquals(LanaGoldVoice.Ask.STATUS, LanaGoldVoice.kind("Что происходит с золотом"))
         assertEquals(LanaGoldVoice.Ask.NONE, LanaGoldVoice.kind("GPT, разбери сделки голда"))
     }
+    @Test fun goldAddressIsReadFromWhateverWasPasted() {
+        for (s in listOf("sol-a-b.trycloudflare.com", " https://Sol-a-b.trycloudflare.com/ ", "Адрес сервера: https://sol-a-b.trycloudflare.com"))
+            assertEquals(s, "https://sol-a-b.trycloudflare.com", LanaGoldLink.address(s))
+        for (s in listOf("", "привет", "http://a.example.com", "localhost")) assertNull(s, LanaGoldLink.address(s))
+    }
+    @Test fun serverCommandCarriesOnlyTheHash() {
+        val key = LanaGoldLink.newKey(); val command = LanaGoldLink.command(LanaGoldLink.hash(key))
+        assertEquals(64, key.length); assertFalse(command.contains(key))
+        assertTrue(command.contains("printf '%s\\n'") && command.contains("curl -fsSL \$B/install.py") && command.endsWith(LanaGoldLink.hash(key)))
+        java.io.File("build/gold-command.txt").apply { parentFile?.mkdirs(); writeText(command) }
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", LanaGoldLink.hash("abc"))
+    }
 }

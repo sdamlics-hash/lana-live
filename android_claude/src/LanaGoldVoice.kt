@@ -53,13 +53,17 @@ internal object LanaGoldVoice {
 
     /** Read-only GET to the owner's own saved server, with that server's own key. Returns data or a plain reason. */
     fun live(context: Context): Pair<LanaGoldLive?, String> {
-        val saved = runCatching { LanaConnectionVault(context).load() }.getOrNull()
-            ?: return null to "На планшете не сохранены адрес и ключ сервера, поэтому живых данных GOLD нет."
+        val saved = LanaGoldConnect.saved(context)
+            ?: return null to "GOLD ещё не подключён. Нажми на золотой слиток и выбери «Подключить сервер»."
+        return fetch(saved.first, saved.second)
+    }
+
+    fun fetch(address: String, key: String): Pair<LanaGoldLive?, String> {
         return try {
-            val c = java.net.URL(LanaConnectionStatus.root(saved.first) + PATH).openConnection() as javax.net.ssl.HttpsURLConnection
+            val c = java.net.URL(LanaConnectionStatus.root(address) + PATH).openConnection() as javax.net.ssl.HttpsURLConnection
             try {
                 c.connectTimeout = 4000; c.readTimeout = 6000; c.instanceFollowRedirects = false; c.useCaches = false
-                c.setRequestProperty("Authorization", "Bearer ${saved.second}"); c.setRequestProperty("Accept", "application/json")
+                c.setRequestProperty("Authorization", "Bearer $key"); c.setRequestProperty("Accept", "application/json")
                 when (val code = c.responseCode) {
                     200 -> LanaGoldLive.parse(String(c.inputStream.use { read(it) }, Charsets.UTF_8)).also { lastSpoken = it.status() } to ""
                     401, 403 -> null to "Сервер не принял ключ планшета, поэтому данных GOLD нет."
@@ -67,8 +71,8 @@ internal object LanaGoldVoice {
                     else -> null to "Сервер GOLD ответил ошибкой $code."
                 }
             } finally { c.disconnect() }
-        } catch (_: java.io.IOException) { null to "Сервер GOLD сейчас не отвечает."
-        } catch (_: Exception) { null to "Ответ сервера GOLD не разобран." }
+        } catch (_: java.io.IOException) { null to "Сервер GOLD сейчас не отвечает. Возможно, сменился его адрес."
+        } catch (_: Exception) { null to "На сервере ещё не включён мост к GOLD: выполни там команду из шага 1." }
     }
 
     fun forModel(context: Context): String = live(context).let { (data, reason) -> data?.forModel() ?: "Живых данных бота GOLD сейчас нет: $reason Скажи об этом прямо и ничего не придумывай." }

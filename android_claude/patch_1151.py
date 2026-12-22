@@ -16,3 +16,9 @@ change('LanaGoldReportController.kt', '    private fun open() {\n',
        '            activity.runOnUiThread { if (!activity.isDestroyed) view?.setGoldStatus(badge, received = true) }\n        }\n    }\n\n'
        '    private fun open() {\n        refreshLive()\n')
 change('LanaGoldReportController.kt', 'append("Выбери файл отчёта GOLD', 'append(LanaGoldVoice.lastSpoken ?: "Выбери файл отчёта GOLD')
+# 1153: the ingot connects the server; the old report file stays as a secondary choice.
+change('LanaGoldReportController.kt', '            .setPositiveButton("Выбрать отчёт") { _, _ ->\n',
+       '            .setPositiveButton("Подключить сервер") { _, _ -> LanaGoldConnect.open(activity, ::refreshLive) }\n'
+       '            .setNeutralButton("Отчёт из файла") { _, _ ->\n')
+change('LanaGoldReportController.kt', 'LanaGoldVoice.lastSpoken ?: "Выбери файл отчёта GOLD v25_role_contract.json. Лана читает его в режиме DEMO."',
+       'LanaGoldVoice.lastSpoken ?: "GOLD пока не подключён. Нажми «Подключить сервер»."')
