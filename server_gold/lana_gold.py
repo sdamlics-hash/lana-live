@@ -12,6 +12,7 @@ SCHEMA = 'lana.gold.v2'
 REPORT = '.local/state/gold12-role-watch/report.json'
 BARS = '.local/state/gold12-broker-m1/bars.json'
 HISTORY = 'gold12_close_notify_v1/broker_history.json'
+KEY_FILE = '.config/lana-gold/key.sha256'
 MAX_BYTES = 5_000_000
 TZ = ZoneInfo('Europe/Berlin')
 
@@ -136,18 +137,30 @@ def build(home, now=None):
 
 
 def create_router(home=None, token=None):
+    import hashlib
     import hmac
     import os
     from fastapi import APIRouter, Header, HTTPException, Response
     token = os.environ.get('LANA_BACKEND_TOKEN', '') if token is None else token
-    if len(token) < 32:
-        raise ValueError('LANA_BACKEND_TOKEN missing')
     root = Path.home() if home is None else home
+
+    def allowed(header):
+        given = header[7:] if header.startswith('Bearer ') else ''
+        if len(given) < 32:
+            return False
+        if len(token) >= 32 and hmac.compare_digest(given.encode(), token.encode()):
+            return True
+        # The tablet's own GOLD key: read-only, the server knows only its SHA-256.
+        try:
+            stored = (root / KEY_FILE).read_text().strip()
+        except OSError:
+            return False
+        return len(stored) == 64 and hmac.compare_digest(hashlib.sha256(given.encode()).hexdigest(), stored)
     router = APIRouter()
 
     @router.get('/v1/lana/gold')
     def gold(authorization: str = Header(default='')):
-        if not hmac.compare_digest(authorization.encode(), ('Bearer ' + token).encode()):
+        if not allowed(authorization):
             raise HTTPException(401, 'authentication required')
         return Response(json.dumps(build(root)), media_type='application/json', headers={'Cache-Control': 'no-store'})
     return router

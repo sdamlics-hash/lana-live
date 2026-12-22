@@ -1,5 +1,5 @@
 """Adds GET /v1/lana/gold to the running Lana server. Backs up first, checks after, rolls back by itself on failure.
-Usage: python3 install.py [install|remove]. Needs lana_gold.py next to it. Prints no secrets."""
+Usage: python3 install.py install [SHA256_OF_TABLET_KEY] | remove. Needs lana_gold.py next to it. Prints no secrets."""
 import json
 import os
 import re
@@ -82,15 +82,27 @@ def strip(text):
 
 
 def tunnel():
-    code, body = status(20241, '/quicktunnel')
+    _, body = status(20241, '/quicktunnel')
     try:
         host = json.loads(body).get('hostname', '')
     except ValueError:
         host = ''
-    return 'временный адрес, меняется после перезапуска' if host else 'постоянный адрес или не определён'
+    return 'https://' + host if host else 'не определён'
 
 
-def main(mode):
+def save_key(value):
+    path = Path.home() / '.config/lana-gold/key.sha256'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.chmod(0o700)
+    temporary = path.with_name('key.new')
+    temporary.write_text(value + '\n')
+    temporary.chmod(0o600)
+    os.replace(temporary, path)
+
+
+def main(mode, key=None):
+    if key is not None and not re.fullmatch(r'[0-9a-f]{64}', key):
+        raise SystemExit('СТОП: код планшета вставлен не целиком. Ничего не изменено.')
     target, port, python = locate()
     before = wait_up(port)
     if not before:
@@ -143,9 +155,15 @@ def main(mode):
         print('Вернул как было. Причина:', error if isinstance(error, RuntimeError) else type(error).__name__)
         print('Сервер Ланы работает:', 'да' if wait_up(port) else 'НЕТ, пришли снимок')
         raise SystemExit(1)
-    print('Туннель:', tunnel())
+    if key:
+        save_key(key)
+        print('Ключ планшета принят.')
+    print('Адрес сервера:', tunnel())
     print('== ГОТОВО' if mode == 'install' else '== УБРАНО')
 
 
 if __name__ == '__main__':
-    main(sys.argv[1] if sys.argv[1:] in (['install'], ['remove']) else 'install')
+    if sys.argv[1:2] == ['remove']:
+        main('remove')
+    else:
+        main('install', sys.argv[2] if len(sys.argv) > 2 else None)

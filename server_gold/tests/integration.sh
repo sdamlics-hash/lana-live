@@ -26,6 +26,13 @@ P
 cp "$A" "$W/original"
 systemctl restart lana-api; sleep 3; cat "$W/log"
 python3 "$R/install.py" install | tee "$W/out"; grep -q 'ГОТОВО' "$W/out"; grep -q 'Мост отвечает' "$W/out"
+K=tablet-key-tablet-key-tablet-key-tablet-key; HK=$(printf %s "$K" | sha256sum | cut -d' ' -f1)
+if python3 "$R/install.py" install 123; then exit 1; fi
+code() { curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $1" http://127.0.0.1:8765/v1/lana/gold; }
+test "$(code "$K")" = 401
+python3 "$R/install.py" install "$HK" | grep -q 'Ключ планшета принят'
+test "$(code "$K")" = 200; test "$(code "$HK")" = 401; test "$(code '')" = 401
+test "$(stat -c %a "$HOME/.config/lana-gold/key.sha256")" = 600
 python3 "$R/install.py" install | grep -q 'ГОТОВО'; test "$(grep -c 'LANA-GOLD BEGIN' "$A")" = 1
 curl -s http://127.0.0.1:8765/other | grep -q catch
 python3 "$R/install.py" remove | grep -q 'УБРАНО'; ! grep -q LANA-GOLD "$A"
