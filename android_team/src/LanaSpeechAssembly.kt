@@ -29,6 +29,13 @@ internal class LanaSpeechAssembly {
     var continuing = false
         private set
     val hasText get() = segments.isNotEmpty()
+    /** Noise after a complete phrase must not lose it. False when the phrase itself is visibly unfinished. */
+    fun endContinuation(now: Long): Boolean {
+        val last = segments.lastOrNull() ?: return false
+        if (unfinished(last)) return false
+        continuing = false; deadline = now
+        return true
+    }
     fun speechBegan() { continuing = true; deadline = null }
 
     private fun tokens(value: String) = value.trim().split(Regex("\\s+"))

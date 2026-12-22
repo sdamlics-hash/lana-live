@@ -18,8 +18,11 @@ internal object LanaClaudeRoute {
     const val DEFAULT_ADDRESS = "Сандик"
 
     /** System prompt: who the owner is, that Lana sees the recent turns, never apologizes, speaks briefly. */
-    fun system(owner: String = DEFAULT_OWNER, address: String = DEFAULT_ADDRESS): String =
+    fun system(owner: String = DEFAULT_OWNER, address: String = DEFAULT_ADDRESS, brain: String = "GPT"): String =
         "Ты Лана, голосовой помощник и ИИ-ассистент владельца. " +
+        "Сейчас ты думаешь с помощью $brain: этот разговор уже идёт через $brain, и владелец это разрешил. Поэтому никогда не спрашивай разрешения на вызов $brain и не говори, что не вызывала его. Если тебя назвали «$brain» или просят «$brain, проверь», просто отвечай на вопрос сама. Других ИИ ты из этого разговора не вызываешь: не обещай передать им вопрос. " +
+        "Сначала ответь на сам вопрос. Не заканчивай каждый ответ встречным вопросом, не проси назвать «маленький шаг» и не повторяй то, что уже сказала. Имя владельца вставляй изредка. " +
+        "Речь приходит через распознавание и бывает с ошибками («ладно», «Ваня», «ванна» часто означает «Лана», «голд» означает бота GOLD): угадай смысл и отвечай по нему, не разбирай странное слово. Переспроси коротко, только если смысл совсем неясен. " +
         (if (owner.isBlank()) "" else "Владельца зовут $owner, обращайся к нему «${address.ifBlank { owner }}». ") +
         "Ты женщина: говори о себе в женском роде («рада», «поняла», «сделала», «готова»), никогда в мужском. Характер: тёплая, добрая, уважительная к владельцу и дружелюбная, как надёжный друг, говоришь с заботой; говори с лёгкой улыбкой, иногда уместно и необидно шути, но не в каждом ответе и без лишней болтовни. " +
         "Отвечай по-русски, коротко и по делу: 1–3 предложения, без списков и без разметки, чтобы ответ удобно озвучить. " +
@@ -51,6 +54,17 @@ internal object LanaClaudeRoute {
             Handler(Looper.getMainLooper()).post { runCatching { diagnostic("Ответ Ланы без запроса к ИИ: 0 токенов") }; complete(local, null) }
             return LanaConversationRuntime.Cancel { }
         }
+        // 1149: GOLD status comes from the report file the owner picked, never from a model's guess. 0 tokens.
+        if (LanaGoldVoice.isStatusRequest(question)) {
+            val dropped = java.util.concurrent.atomic.AtomicBoolean(false)
+            Thread {
+                val answer = LanaGoldVoice.answer(context, System.currentTimeMillis() / 1000)
+                Handler(Looper.getMainLooper()).post {
+                    if (!dropped.get()) { runCatching { diagnostic("Ответ про GOLD из файла отчёта: 0 токенов") }; complete(answer, null) }
+                }
+            }.apply { isDaemon = true; this.name = "LanaGoldVoice" }.start()
+            return LanaConversationRuntime.Cancel { dropped.set(true) }
+        }
         val claudeKey = runCatching { LanaClaudeKeyStore(context).load() }.getOrNull()
         val gptKey = if (claudeKey == null) runCatching { LanaClaudeKeyStore(context, "gpt").load() }.getOrNull() else null
         val key = claudeKey ?: gptKey ?: return fallback()
@@ -63,8 +77,8 @@ internal object LanaClaudeRoute {
         prefs.edit().putString(budgetKey, budget.state()).apply()
         val prompt = if (prefs.getBoolean(LanaNotesPrompt.PREF_SHARE, true)) {
             val records = context.getSharedPreferences("lana_workspace_v1", Context.MODE_PRIVATE).getString("records", "") ?: ""
-            LanaNotesPrompt.withMemory(system(), LanaFacts.parse(factsState), LanaNotesPrompt.parseNotes(records))
-        } else system()
+            LanaNotesPrompt.withMemory(system(brain = name), LanaFacts.parse(factsState), LanaNotesPrompt.parseNotes(records))
+        } else system(brain = name)
         val main = Handler(Looper.getMainLooper())
         val cancelled = java.util.concurrent.atomic.AtomicBoolean(false)
         val inner = java.util.concurrent.atomic.AtomicReference<LanaConversationRuntime.Cancel?>(null)

@@ -189,7 +189,10 @@ internal class LanaServiceRecognizer(private val context: Context) {
         if (!gate.accepts(client,ticket)) return
         if (code in setOf(9,12,13)) clearAssembly()
         if (assembly.hasText) {
-            if (assembly.continuing) {
+            if (assembly.continuing && (code == 6 || code == 7) && assembly.endContinuation(SystemClock.elapsedRealtime())) {
+                clearAttempt(destroy = false)
+                scheduleDelivery(client,ticket,appTicket)
+            } else if (assembly.continuing) {
                 rejectPhrase(client,ticket,appTicket,"Не расслышала окончание. Вопрос не отправлен. Повтори его целиком, я слушаю.")
             } else if (code == 6 || code == 7) {
                 clearAttempt(destroy = false)

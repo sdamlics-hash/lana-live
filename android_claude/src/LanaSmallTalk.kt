@@ -16,10 +16,15 @@ internal object LanaSmallTalk {
 
     /** @param variant any int (e.g. time based) to vary the wording. */
     fun reply(question: String, owner: String = LanaClaudeRoute.DEFAULT_ADDRESS, variant: Int = 0): String? {
-        val q = normalize(question).removePrefix("лана ").removeSuffix(" лана").trim()
+        val plain = normalize(question).removePrefix("лана ").removeSuffix(" лана").trim()
+        // The recognizer often hears «Лана» as «ладно»/«Ваня»: drop it when a greeting is left.
+        val unheard = plain.replace(Regex("^(ладно|ваня|ванна) | (ладно|ваня|ванна)$"), "")
+        val q = if (unheard in greeting || unheard in howAreYou) unheard else plain
         val who = owner.ifBlank { "друг" }
         fun pick(vararg options: String) = options[Math.floorMod(variant, options.size)]
         return when {
+            q == "доброе утро" -> pick("Доброе утро, $who! Рада тебя слышать.", "Доброе утро, $who! Как спалось?")
+            q == "добрый вечер" -> "Добрый вечер, $who! Я на связи."
             q in greeting -> pick("Привет, $who! Рада тебя слышать.", "Здравствуй, $who! Как твоё настроение?", "Привет, $who! Я на связи.")
             q in howAreYou -> pick("У меня всё отлично, $who, особенно когда мы вместе работаем. А у тебя?", "Прекрасно, $who! Готова помогать. Как ты?")
             q in thanks -> pick("Всегда пожалуйста, $who!", "Рада стараться, $who!", "Мне приятно, $who.")

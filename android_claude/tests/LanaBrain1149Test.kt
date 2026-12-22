@@ -1,0 +1,45 @@
+package ai.dreibus.lanalive
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class LanaBrain1149Test {
+    @Test fun promptKnowsItsOwnBrain() {
+        val s = LanaClaudeRoute.system(brain = "GPT")
+        assertTrue(s.contains("думаешь с помощью GPT"))
+        assertTrue(s.contains("никогда не спрашивай разрешения"))
+        assertTrue(LanaClaudeRoute.system(brain = "Claude").contains("думаешь с помощью Claude"))
+    }
+    @Test fun oldSeedLinesAreRewordedAndOwnerFactsKept() {
+        val old = org.json.JSONArray(LanaProjectsSeed.REWORDED.keys.toList() + "любимый цвет синий").toString()
+        val now = LanaFacts.parse(LanaProjectsSeed.reword(old))
+        assertEquals(LanaProjectsSeed.REWORDED.values.toList() + "любимый цвет синий", now)
+        assertTrue(LanaProjectsSeed.FACTS.containsAll(LanaProjectsSeed.REWORDED.values))
+        assertEquals("[]", LanaProjectsSeed.reword("[]"))
+    }
+    @Test fun goldStatusPhrasesFromTheTablet() {
+        for (q in listOf("что ты можешь проверить что у нас с голдом происходит", "gpt Ты можешь проверить Что происходит с Gold", "как там голд"))
+            assertTrue(q, LanaGoldVoice.isStatusRequest(q))
+        for (q in listOf("объясни стратегию голд", "какая цена gold", "что происходит в мире", "напиши код для голд"))
+            assertFalse(q, LanaGoldVoice.isStatusRequest(q))
+    }
+    @Test fun goldReportIsSpokenWithItsAge() {
+        val roles = (1..12).map { LanaGoldReport.Role("r$it", if (it <= 7) "PASS" else if (it <= 9) "VETO" else "WARN") }
+        val s = LanaGoldVoice.speak(LanaGoldReport(1000L, 12, 12, 0, roles), 1000L + 7200)
+        assertTrue(s, s.contains("2 ч назад") && s.contains("не свежий") && s.contains("за 7, против 2, остальные 3"))
+        assertFalse(LanaGoldVoice.speak(LanaGoldReport(1000L, 12, 12, 0, roles), 1010L).contains("не свежий"))
+    }
+    @Test fun misheardNameStillGreets() {
+        assertTrue(LanaSmallTalk.reply("Доброе утро ладно", "Сандик")!!.startsWith("Доброе утро"))
+        assertNotNull(LanaSmallTalk.reply("ладно", "Сандик"))
+        assertNull(LanaSmallTalk.reply("ладно расскажи про золото", "Сандик"))
+    }
+    @Test fun noiseAfterAWholePhraseDoesNotLoseIt() {
+        val a = LanaSpeechAssembly()
+        a.segment("что происходит с голдом", 0L); a.speechBegan()
+        assertTrue(a.endContinuation(100L)); assertTrue(a.ready(100L))
+        assertEquals("что происходит с голдом", a.take())
+        a.segment("расскажи про", 0L); a.speechBegan()
+        assertFalse(a.endContinuation(100L))
+    }
+}
