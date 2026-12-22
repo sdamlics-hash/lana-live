@@ -65,4 +65,10 @@ class LanaBrain1149Test {
         a.segment("что происходит на", 0L); assertFalse(a.ready(1399L)); a.clear()
         a.segment("расскажи про золото", 0L); assertFalse(a.ready(899L)); assertTrue(a.ready(900L))
     }
+    @Test fun stopWordsWhileLanaTalks() {
+        for (q in listOf("стоп", "Лана, хватит!", "остановись", "рынок сегодня стоп")) assertTrue(q, LanaStopWords.heard(q, "Рынок сегодня растёт"))
+        assertFalse(LanaStopWords.heard("поставь стоп на уровне", "Поставь стоп на уровне 4000"))
+        assertTrue(LanaStopWords.heard("хватит", "Поставь стоп на уровне 4000"))
+        assertFalse(LanaStopWords.heard("рынок растёт", "Рынок растёт"))
+    }
 }

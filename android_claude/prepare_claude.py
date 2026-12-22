@@ -7,7 +7,7 @@ out = Path(sys.argv[1]).resolve()
 subprocess.run([sys.executable, str(ROOT / 'android_recovery/prepare_recovery.py'), str(out)], check=True)
 src = out / 'app/src/main/java/ai/dreibus/lanalive'
 tests = out / 'app/src/test/java/ai/dreibus/lanalive'
-for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt', 'LanaAiLink.kt', 'LanaNotesPrompt.kt', 'LanaSmallTalk.kt', 'LanaFacts.kt', 'LanaSettingsChapters.kt', 'LanaProjectsSeed.kt', 'LanaFactsPanel.kt', 'LanaFactsMirror.kt', 'LanaAppIntent.kt', 'LanaAppActions.kt', 'LanaHandsService.kt', 'LanaInterrupt.kt', 'LanaLiveVoice.kt', 'LanaLiveButton.kt', 'LanaGoldVoice.kt', 'LanaForClaude.kt', 'LanaForClaudePanel.kt'):
+for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt', 'LanaAiLink.kt', 'LanaNotesPrompt.kt', 'LanaSmallTalk.kt', 'LanaFacts.kt', 'LanaSettingsChapters.kt', 'LanaProjectsSeed.kt', 'LanaFactsPanel.kt', 'LanaFactsMirror.kt', 'LanaAppIntent.kt', 'LanaAppActions.kt', 'LanaHandsService.kt', 'LanaInterrupt.kt', 'LanaLiveVoice.kt', 'LanaLiveButton.kt', 'LanaGoldVoice.kt', 'LanaForClaude.kt', 'LanaForClaudePanel.kt', 'LanaStopWords.kt', 'LanaStopEar.kt'):
     assert not (src / name).exists(), name
     shutil.copyfile(ROOT / 'android_claude/src' / name, src / name)
 # Replace the presence view with the live-link version (status from real replies, stars only during requests).
@@ -89,4 +89,5 @@ change('LanaWorkspace.kt', '        if (!taskMode) LanaFactsPanel.addTo(activity
        '        if (!taskMode) LanaFactsPanel.addTo(activity, panel)\n        if (!taskMode) LanaForClaudePanel.addTo(activity, panel)\n')
 change('LanaTeamVoice.kt', 'return "Claude и Manus пока не подключены к команде.',
        'return LanaForClaude.handle(null, words, emptyList(), "Сандик") ?: "Claude и Manus пока не подключены к команде.')
+exec((ROOT / 'android_claude/patch_1151.py').read_text(encoding='utf-8'))
 print('Claude module added and mounted in Settings:', out)
