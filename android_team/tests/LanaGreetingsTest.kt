@@ -5,7 +5,7 @@ import org.junit.Test
 
 class LanaGreetingsTest {
     @Test fun wakeAcknowledgementIsAlwaysTheRequestedPhrase() {
-        repeat(8) { assertEquals("Да, Сантик.",LanaGreetings.next()) }
+        repeat(8) { assertEquals("Да, Сандик.",LanaGreetings.next()) }
         for (name in listOf("Лана", "LANA", "lana")) {
             assertEquals(LanaVoiceCommands.Action.WAKE,LanaVoiceCommands.choose(name,false))
         }

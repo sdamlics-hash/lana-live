@@ -18,7 +18,7 @@ class LanaBrain1149Test {
         assertEquals("[]", LanaProjectsSeed.reword("[]"))
     }
     @Test fun goldStatusPhrasesFromTheTablet() {
-        for (q in listOf("что ты можешь проверить что у нас с голдом происходит", "gpt Ты можешь проверить Что происходит с Gold", "как там голд", "Что происходит с золотом", "что с золотом"))
+        for (q in listOf("что ты можешь проверить что у нас с голдом происходит", "gpt Ты можешь проверить Что происходит с Gold", "как там голд", "Что происходит с золотом", "что с золотом", "Что происходит с голдрейдингом", "что происходит с голд трейдингом", "как там goldtrading"))
             assertTrue(q, LanaGoldVoice.isStatusRequest(q))
         for (q in listOf("объясни стратегию голд", "разбери сделки голда", "почему золото растет", "что происходит в мире", "напиши код для голд"))
             assertFalse(q, LanaGoldVoice.isStatusRequest(q))
