@@ -19,6 +19,14 @@ internal class LanaSpeechAssembly {
         private fun normalized(text: String) = text.lowercase(Locale.ROOT)
             .replace(Regex("[\\p{P}\\s]+"), " ").trim()
 
+        const val QUESTION_CONTINUATION_MS = 500L
+        private val questionWords = setOf("что", "кто", "где", "когда", "как", "какой", "какая", "какое", "какие", "почему")
+        /** A whole question of three or more words needs less waiting; an open ending still gets the long pause. */
+        private fun wholeQuestion(text: String): Boolean {
+            val words = normalized(text).removePrefix("лана ").split(' ')
+            return words.size >= 3 && words.first() in questionWords
+        }
+
         private fun unfinished(text: String): Boolean =
             normalized(text) == "лана" || normalized(text).substringAfterLast(' ') in setOf(
                 "и", "или", "но", "что", "чтобы", "плюс", "минус", "на", "про"
@@ -74,7 +82,7 @@ internal class LanaSpeechAssembly {
         else if (folded != null) segments[segments.lastIndex] = folded
         else segments.add(next)
         continuing = false
-        deadline = now + if (unfinished(folded ?: next)) INCOMPLETE_CONTINUATION_MS else CONTINUATION_MS
+        deadline = now + if (unfinished(folded ?: next)) INCOMPLETE_CONTINUATION_MS else if (wholeQuestion(folded ?: next)) QUESTION_CONTINUATION_MS else CONTINUATION_MS
         return true
     }
     fun ready(now: Long) = hasText && !continuing && deadline?.let { now >= it } == true

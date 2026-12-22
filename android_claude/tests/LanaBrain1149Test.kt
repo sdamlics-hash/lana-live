@@ -18,9 +18,9 @@ class LanaBrain1149Test {
         assertEquals("[]", LanaProjectsSeed.reword("[]"))
     }
     @Test fun goldStatusPhrasesFromTheTablet() {
-        for (q in listOf("что ты можешь проверить что у нас с голдом происходит", "gpt Ты можешь проверить Что происходит с Gold", "как там голд"))
+        for (q in listOf("что ты можешь проверить что у нас с голдом происходит", "gpt Ты можешь проверить Что происходит с Gold", "как там голд", "Что происходит с золотом", "что с золотом"))
             assertTrue(q, LanaGoldVoice.isStatusRequest(q))
-        for (q in listOf("объясни стратегию голд", "какая цена gold", "что происходит в мире", "напиши код для голд"))
+        for (q in listOf("объясни стратегию голд", "какая цена gold", "какая цена золота", "почему золото растет", "что происходит в мире", "напиши код для голд"))
             assertFalse(q, LanaGoldVoice.isStatusRequest(q))
     }
     @Test fun goldReportIsSpokenWithItsAge() {
@@ -58,5 +58,11 @@ class LanaBrain1149Test {
         assertEquals(LanaForClaude.MAX, LanaForClaude.parse(s).size)
         assertTrue(LanaForClaude.message(listOf("а", "б"), 1149).contains("2. б"))
         assertEquals(emptyList<String>(), LanaForClaude.parse("сломано"))
+    }
+    @Test fun wholeQuestionsWaitLess() {
+        val a = LanaSpeechAssembly()
+        a.segment("Что происходит с золотом", 0L); assertFalse(a.ready(499L)); assertTrue(a.ready(500L)); a.clear()
+        a.segment("что происходит на", 0L); assertFalse(a.ready(1399L)); a.clear()
+        a.segment("расскажи про золото", 0L); assertFalse(a.ready(899L)); assertTrue(a.ready(900L))
     }
 }
