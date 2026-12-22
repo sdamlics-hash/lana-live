@@ -74,7 +74,7 @@ class LanaBrain1149Test {
     private val live = """{"schema":"lana.gold.v2","now":1797954375,"read_only":true,"roles":{"Entry":"PASS","Flow":"UNKNOWN"},"report_at":1797954352,"decision":"NO_TRADE","candidate":false,"real_enabled":false,"bar_at":1797954300,"price":3608.58,"trades":{"captured_at":1797954339,"currency":"EUR","demo_only":true,"opened_total":42,"opened_today":0,"closed_total":42,"open_now":0,"unreadable":0,"wins":15,"losses":27,"net_total":-27.88,"closed_today":0,"net_today":0,"last_closed":{"closed_at":1797505315,"net":-3.07}}}"""
     @Test fun liveGoldIsSpokenFromRealFigures() {
         val s = LanaGoldLive.parse(live).status()
-        for (part in listOf("входа сейчас не видит", "Золото сейчас 3608,58", "Сегодня сделок не было", "на демо 42 сделки: 15 в плюс, 27 в минус, итог минус 27,88 евро", "Последняя закрыта 17 декабря, минус 3,07 евро"))
+        for (part in listOf("новых входов пока не видит", "Золото сейчас 3608,58", "Сегодня сделок не было", "на демо 42 сделки: 15 в плюс, 27 в минус, итог минус 27,88 евро"))
             assertTrue(part + " / " + s, s.contains(part))
         assertEquals("На связи · 42 сделки", LanaGoldLive.parse(live).badge())
         assertTrue(LanaGoldLive.parse(live).forModel().contains("Entry: PASS"))
@@ -104,5 +104,37 @@ class LanaBrain1149Test {
         assertTrue(command.contains("printf '%s\\n'") && command.contains("curl -fsSL \$B/install.py") && command.endsWith(LanaGoldLink.hash(key)))
         java.io.File("build/gold-command.txt").apply { parentFile?.mkdirs(); writeText(command) }
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", LanaGoldLink.hash("abc"))
+    }
+    @Test fun openTradeIsDescribedWithoutFakeZero() {
+        val open = live.replace("\"opened_today\":0", "\"opened_today\":1").replace("\"open_now\":0", "\"open_now\":1")
+            .replace("\"last_closed\"", "\"last\":{\"side\":\"SELL\",\"opened_at\":1797954000,\"price\":3612.0},\"last_closed\"")
+        val s = LanaGoldLive.parse(open).status()
+        assertTrue(s, s.contains("Сегодня 1 новая сделка. Сейчас в работе: 1. Цена прошла 3,42 в нашу сторону.") && !s.contains("ноль"))
+        assertTrue(LanaGoldLive.parse(open.replace("SELL", "BUY")).status().contains("Цена ушла на 3,42 против нас."))
+        assertTrue(LanaGoldLive.parse(live).tradesOnly().contains("Последняя закрыта 17 декабря, минус 3,07 евро"))
+    }
+    @Test fun talkingOverLanaStopsHerButHerEchoDoesNot() {
+        val ear = LanaBargeIn()
+        repeat(25) { assertFalse(ear.feed(if (it % 3 == 0) 1200.0 else 500.0)) }
+        repeat(200) { assertFalse("echo $it", ear.feed(if (it % 4 == 0) 1500.0 else 600.0)) }
+        assertFalse(ear.feed(6000.0)) // one click
+        repeat(12) { ear.feed(700.0) }
+        assertTrue((1..10).any { ear.feed(6000.0) })
+        val quiet = LanaBargeIn(); repeat(100) { assertFalse(quiet.feed(200.0)) }
+    }
+    @Test fun softestFreeVoiceIsPickedAndOfflineTwinReplacesIt() {
+        fun v(n: String, net: Boolean, q: Int = 400) = LanaVoicePick.V(n, net, q)
+        val all = listOf(v("ru-RU-language", false), v("ru-ru-x-rud-network", true), v("ru-ru-x-ruc-local", false), v("ru-ru-x-ruc-network", true), v("ru-ru-x-dfc-local", false), v("ru-ru-x-dfc-network", true))
+        assertEquals("ru-ru-x-dfc-network", LanaVoicePick.pick(all, null, true)!!.name)
+        assertEquals("ru-ru-x-ruc-local", LanaVoicePick.pick(all, "ru-ru-x-ruc-network", false)!!.name)
+        assertEquals("ru-ru-x-rud-network", LanaVoicePick.pick(all, "ru-ru-x-rud-network", true)!!.name)
+        assertEquals(listOf("dfc", "ruc", "rud"), LanaVoicePick.choices(all).map { it.name.split('-')[3] })
+        assertEquals("ru-default", LanaVoicePick.pick(listOf(v("ru-default", false)), null, false)!!.name)
+        assertNull(LanaVoicePick.pick(emptyList(), null, true))
+    }
+    @Test fun sentencesKeepTheWholeText() {
+        val text = "Привет! Золото сейчас 3608,58. Всего 42 сделки: 15 в плюс, т. е. мало. Да?"
+        assertEquals(text, LanaVoicePick.sentences(text).joinToString(" "))
+        assertTrue(LanaVoicePick.sentences(text).size in 3..4)
     }
 }
