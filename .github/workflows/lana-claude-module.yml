@@ -2,11 +2,19 @@ name: LANA Claude module tests
 on:
   push:
     branches: ['claude/**']
-    paths: ['android_claude/**', '.github/workflows/lana-claude-module.yml']
+    paths: ['android_claude/**', 'server_gold/**', '.github/workflows/lana-claude-module.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  server-gold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install fastapi uvicorn
+      - run: python3 -m unittest server_gold/tests/test_lana_gold.py
+      - run: bash server_gold/tests/integration.sh
   jvm-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 20

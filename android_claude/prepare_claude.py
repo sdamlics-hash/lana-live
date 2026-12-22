@@ -7,7 +7,7 @@ out = Path(sys.argv[1]).resolve()
 subprocess.run([sys.executable, str(ROOT / 'android_recovery/prepare_recovery.py'), str(out)], check=True)
 src = out / 'app/src/main/java/ai/dreibus/lanalive'
 tests = out / 'app/src/test/java/ai/dreibus/lanalive'
-for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt', 'LanaAiLink.kt', 'LanaNotesPrompt.kt', 'LanaSmallTalk.kt', 'LanaFacts.kt', 'LanaSettingsChapters.kt', 'LanaProjectsSeed.kt', 'LanaFactsPanel.kt', 'LanaFactsMirror.kt', 'LanaAppIntent.kt', 'LanaAppActions.kt', 'LanaHandsService.kt', 'LanaInterrupt.kt', 'LanaLiveVoice.kt', 'LanaLiveButton.kt', 'LanaGoldVoice.kt', 'LanaForClaude.kt', 'LanaForClaudePanel.kt', 'LanaStopWords.kt', 'LanaStopEar.kt'):
+for name in ('LanaClaudeMessage.kt', 'LanaClaudeClient.kt', 'LanaClaudeBudget.kt', 'LanaClaudeKeyStore.kt', 'LanaClaudeSettings.kt', 'LanaBeepGuard.kt', 'LanaClaudeRoute.kt', 'LanaGptMessage.kt', 'LanaGptClient.kt', 'LanaGptSettings.kt', 'LanaAiLink.kt', 'LanaNotesPrompt.kt', 'LanaSmallTalk.kt', 'LanaFacts.kt', 'LanaSettingsChapters.kt', 'LanaProjectsSeed.kt', 'LanaFactsPanel.kt', 'LanaFactsMirror.kt', 'LanaAppIntent.kt', 'LanaAppActions.kt', 'LanaHandsService.kt', 'LanaInterrupt.kt', 'LanaLiveVoice.kt', 'LanaLiveButton.kt', 'LanaGoldVoice.kt', 'LanaForClaude.kt', 'LanaForClaudePanel.kt', 'LanaStopWords.kt', 'LanaStopEar.kt', 'LanaGoldLive.kt'):
     assert not (src / name).exists(), name
     shutil.copyfile(ROOT / 'android_claude/src' / name, src / name)
 # Replace the presence view with the live-link version (status from real replies, stars only during requests).

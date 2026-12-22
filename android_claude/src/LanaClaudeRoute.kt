@@ -58,9 +58,9 @@ internal object LanaClaudeRoute {
         if (LanaGoldVoice.isStatusRequest(question)) {
             val dropped = java.util.concurrent.atomic.AtomicBoolean(false)
             Thread {
-                val answer = LanaGoldVoice.answer(context, System.currentTimeMillis() / 1000)
+                val answer = LanaGoldVoice.answer(context, question, System.currentTimeMillis() / 1000)
                 Handler(Looper.getMainLooper()).post {
-                    if (!dropped.get()) { runCatching { diagnostic("Ответ про GOLD из файла отчёта: 0 токенов") }; complete(answer, null) }
+                    if (!dropped.get()) { runCatching { diagnostic("Ответ про GOLD из данных бота: 0 токенов") }; complete(answer, null) }
                 }
             }.apply { isDaemon = true; this.name = "LanaGoldVoice" }.start()
             return LanaConversationRuntime.Cancel { dropped.set(true) }
@@ -75,7 +75,7 @@ internal object LanaClaudeRoute {
         val denied = budget.claim(LocalDate.now().toString(), ANSWER_TOKENS)
         if (denied != null) { runCatching { diagnostic("$name пропущен: $denied Отвечает локальная модель.") }; return fallback() }
         prefs.edit().putString(budgetKey, budget.state()).apply()
-        val prompt = if (prefs.getBoolean(LanaNotesPrompt.PREF_SHARE, true)) {
+        val basePrompt = if (prefs.getBoolean(LanaNotesPrompt.PREF_SHARE, true)) {
             val records = context.getSharedPreferences("lana_workspace_v1", Context.MODE_PRIVATE).getString("records", "") ?: ""
             LanaNotesPrompt.withMemory(system(brain = name), LanaFacts.parse(factsState), LanaNotesPrompt.parseNotes(records))
         } else system(brain = name)
@@ -87,6 +87,8 @@ internal object LanaClaudeRoute {
         LanaAiLink.shared.request(node, started)
         Thread {
             val result = runCatching {
+                // 1151: «GPT, разбери сделки голда» gets the bot's real figures, not guesses.
+                val prompt = if (LanaGoldVoice.mentionsGold(question)) basePrompt + "\n\n" + LanaGoldVoice.forModel(context) else basePrompt
                 val turns = previous.map { it.role to it.content }
                 if (gpt) LanaGptClient().askBody(key, LanaGptMessage.request(GPT_MODEL, prompt, turns, question, ANSWER_TOKENS))
                 else {

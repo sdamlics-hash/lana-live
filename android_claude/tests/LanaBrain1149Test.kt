@@ -20,7 +20,7 @@ class LanaBrain1149Test {
     @Test fun goldStatusPhrasesFromTheTablet() {
         for (q in listOf("что ты можешь проверить что у нас с голдом происходит", "gpt Ты можешь проверить Что происходит с Gold", "как там голд", "Что происходит с золотом", "что с золотом"))
             assertTrue(q, LanaGoldVoice.isStatusRequest(q))
-        for (q in listOf("объясни стратегию голд", "какая цена gold", "какая цена золота", "почему золото растет", "что происходит в мире", "напиши код для голд"))
+        for (q in listOf("объясни стратегию голд", "разбери сделки голда", "почему золото растет", "что происходит в мире", "напиши код для голд"))
             assertFalse(q, LanaGoldVoice.isStatusRequest(q))
     }
     @Test fun goldReportIsSpokenWithItsAge() {
@@ -70,5 +70,27 @@ class LanaBrain1149Test {
         assertFalse(LanaStopWords.heard("поставь стоп на уровне", "Поставь стоп на уровне 4000"))
         assertTrue(LanaStopWords.heard("хватит", "Поставь стоп на уровне 4000"))
         assertFalse(LanaStopWords.heard("рынок растёт", "Рынок растёт"))
+    }
+    private val live = """{"schema":"lana.gold.v2","now":1797954375,"read_only":true,"roles":{"Entry":"PASS","Flow":"UNKNOWN"},"report_at":1797954352,"decision":"NO_TRADE","candidate":false,"real_enabled":false,"bar_at":1797954300,"price":3608.58,"trades":{"captured_at":1797954339,"currency":"EUR","demo_only":true,"opened_total":42,"opened_today":0,"closed_total":42,"open_now":0,"unreadable":0,"wins":15,"losses":27,"net_total":-27.88,"closed_today":0,"net_today":0,"last_closed":{"closed_at":1797505315,"net":-3.07}}}"""
+    @Test fun liveGoldIsSpokenFromRealFigures() {
+        val s = LanaGoldLive.parse(live).status()
+        for (part in listOf("входа сейчас не видит", "Золото сейчас 3608,58", "Сегодня сделок не было", "на демо 42 сделки: 15 в плюс, 27 в минус, итог минус 27,88 евро", "Последняя закрыта 17 декабря, минус 3,07 евро"))
+            assertTrue(part + " / " + s, s.contains(part))
+        assertEquals("На связи · 42 сделки", LanaGoldLive.parse(live).badge())
+        assertTrue(LanaGoldLive.parse(live).forModel().contains("Entry: PASS"))
+    }
+    @Test fun staleOrMissingGoldIsNotCalledCurrent() {
+        val stale = LanaGoldLive.parse(live.replace("1797954375", "1797980000"))
+        assertTrue(stale.status().contains("устарел") && stale.price().contains("не свежая"))
+        assertEquals("Данные устарели", stale.badge())
+        val empty = LanaGoldLive.parse("""{"schema":"lana.gold.v2","now":1,"read_only":true,"report_error":"X"}""").status()
+        assertTrue(empty, empty.contains("не удалось") && !empty.contains("Сегодня"))
+        assertThrows(IllegalArgumentException::class.java) { LanaGoldLive.parse(live.replace("gold.v2", "gold.v9")) }
+    }
+    @Test fun goldQuestionKinds() {
+        assertEquals(LanaGoldVoice.Ask.PRICE, LanaGoldVoice.kind("какая цена золота"))
+        assertEquals(LanaGoldVoice.Ask.TRADES, LanaGoldVoice.kind("сколько сделок у голда"))
+        assertEquals(LanaGoldVoice.Ask.STATUS, LanaGoldVoice.kind("Что происходит с золотом"))
+        assertEquals(LanaGoldVoice.Ask.NONE, LanaGoldVoice.kind("GPT, разбери сделки голда"))
     }
 }

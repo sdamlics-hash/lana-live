@@ -8,3 +8,11 @@ change('LanaVoiceKeepAliveService.kt', '    private fun relay(snapshot: LanaConv
 change('LanaVoiceKeepAliveService.kt', '        LanaInterrupt.unregister()\n', '        LanaInterrupt.unregister()\n        stopEar.end()\n')
 change('LanaRuntimeSpeaker.kt', 'if (generation == focusGeneration && change < 0 && done != null)',
        'if (generation == focusGeneration && change < 0 && done != null && !LanaStopEar.active)')
+# GOLD tile and dialog show the live bot status from the server.
+change('LanaGoldReportController.kt', '        scene.onGoldClick = ::open\n', '        scene.onGoldClick = ::open\n        refreshLive()\n')
+change('LanaGoldReportController.kt', '    private fun open() {\n',
+       '    private fun refreshLive() {\n        if (executor.isShutdown) return\n        executor.execute {\n'
+       '            val badge = runCatching { LanaGoldVoice.badge(activity) }.getOrNull() ?: return@execute\n'
+       '            activity.runOnUiThread { if (!activity.isDestroyed) view?.setGoldStatus(badge, received = true) }\n        }\n    }\n\n'
+       '    private fun open() {\n        refreshLive()\n')
+change('LanaGoldReportController.kt', 'append("Выбери файл отчёта GOLD', 'append(LanaGoldVoice.lastSpoken ?: "Выбери файл отчёта GOLD')
